@@ -1,558 +1,61 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>雲端同步綜合記帳本</title>
-  <!-- Excel 庫 -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <!-- Firebase 8.x SDK -->
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+Carey Book 記帳本
+  
+  
+  
 
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      max-width: 950px;
-      margin: 20px auto;
-      padding: 15px;
-      background-color: #f4f5f7;
-    }
-    h2 { text-align: center; color: #333; margin-bottom: 20px; }
+
+  
     
-    .auth-panel {
-      background: white;
-      padding: 16px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-      margin-bottom: 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
     
-    .app-layout { display: flex; gap: 20px; align-items: flex-start; }
-    .main-content { flex: 2; min-width: 0; }
-    .sidebar { flex: 1.1; display: flex; flex-direction: column; gap: 16px; position: sticky; top: 20px; }
-
-    .card-panel {
-      background: white;
-      padding: 16px;
-      border-radius: 12px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-      border: 1px solid #e0e0e0;
-      margin-bottom: 16px;
-    }
+      Carey Book 記帳本
+      載入狀態中...
+      
+        使用 Google 帳號同步
+      
+      
+        登出帳號
+      
     
-    .form-group, .filter-group { display: flex; flex-direction: column; gap: 10px; }
-    .form-row { display: flex; gap: 10px; }
-    input, select { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
-    select:disabled { background-color: #f0f0f0; color: #aaa; cursor: not-allowed; }
+
     
-    .btn-group { display: flex; gap: 10px; }
-    button { flex: 1; padding: 10px; border: none; border-radius: 6px; font-size: 14px; font-weight: bold; cursor: pointer; }
-    .btn-submit { background-color: #007aff; color: white; }
-    .btn-cancel { background-color: #8e8e93; color: white; display: none; }
-    .btn-excel { background-color: #34c759; color: white; }
-    .btn-google { background-color: #4285f4; color: white; }
-    .btn-logout { background-color: #eb4d4b; color: white; padding: 6px 12px; font-size: 12px; }
-
-    .panel-title { font-size: 15px; font-weight: bold; color: #333; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-    .quick-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-    .quick-tag { font-size: 12px; background: #e9ecef; padding: 4px 10px; border-radius: 12px; cursor: pointer; color: #495057; }
-
-    .stat-box { background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 12px; border: 1px solid #eee; }
-    .budget-progress { height: 8px; background: #e9ecef; border-radius: 4px; overflow: hidden; margin-top: 6px; }
-    .budget-bar { height: 100%; background: #34c759; width: 0%; transition: width 0.3s; }
-    .budget-warning { background: #ff9500 !important; }
-    .budget-danger { background: #ff3b30 !important; }
-
-    .cat-item { margin-bottom: 8px; font-size: 13px; }
-    .cat-header { display: flex; justify-content: space-between; margin-bottom: 2px; }
-    .cat-bar-bg { height: 6px; background: #eee; border-radius: 3px; overflow: hidden; }
-    .cat-bar-fill { height: 100%; background: #007aff; }
-
-    ul { list-style: none; padding: 0; margin: 0; }
-    .card-item { background: white; padding: 14px; border-radius: 8px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); border-left: 4px solid #007aff; }
-    .card-item.cash-item { border-left-color: #34c759; }
-    .item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-    .card-name { font-size: 12px; background: #eef5ff; color: #007aff; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
-    .cash-tag { font-size: 12px; background: #eef9f1; color: #34c759; padding: 2px 8px; border-radius: 10px; font-weight: bold; }
-    .category-tag { font-size: 12px; background: #eee; color: #555; padding: 2px 8px; border-radius: 10px; }
-    .item-title { font-weight: bold; color: #333; margin: 4px 0; }
-    .item-amount { color: #d9534f; font-weight: bold; }
-    .item-detail { font-size: 13px; color: #666; }
-    .item-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; border-top: 1px dashed #eee; padding-top: 6px; }
-    .action-btn { background: none; border: none; font-size: 12px; cursor: pointer; padding: 0; }
-    .btn-edit { color: #007aff; }
-    .btn-delete { color: #ff3b30; }
-
-    .month-card { background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
-    .month-card.active { background: #eef5ff; border-color: #007aff; }
-
-    @media (max-width: 768px) {
-      .app-layout { flex-direction: column; }
-      .sidebar { position: static; width: 100%; }
-    }
-  </style>
-</head>
-<body>
-
-  <h2>💰 雲端同步綜合記帳本</h2>
-
-  <!-- 雲端帳號狀態 -->
-  <div class="auth-panel">
-    <div id="userInfo">🔒 未登入（目前為單機暫存模式）</div>
-    <div>
-      <button id="loginBtn" class="btn-google" onclick="loginGoogle()">🌐 使用 Google 帳號同步</button>
-      <button id="logoutBtn" class="btn-logout" onclick="logoutGoogle()" style="display:none;">登出</button>
-    </div>
-  </div>
-
-  <div class="app-layout">
-    <div class="main-content">
-      <!-- 輸入表單 -->
-      <div class="card-panel form-group">
-        <div class="panel-title">
-          <span>📝 新增 / 編輯消費</span>
-          <div class="quick-tags">
-            <span class="quick-tag" onclick="applyTemplate('午餐', 120, '飲食', '現金')">🍱 午餐$120</span>
-            <span class="quick-tag" onclick="applyTemplate('房租', 12000, '家居', '現金')">🏠 房租$12k</span>
-            <span class="quick-tag" onclick="applyTemplate('Netflix', 390, '娛樂', '信用卡')">🎬 Netflix</span>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <input type="date" id="transDate">
-          <select id="payMethod" onchange="togglePayFields()">
-            <option value="信用卡">信用卡</option>
-            <option value="現金">現金</option>
-          </select>
-        </div>
-
-        <div class="form-row">
-          <select id="cardName">
-            <option value="國泰世華瑞">國泰世華瑞</option>
-            <option value="元大銀行瑞">元大銀行瑞</option>
-            <option value="中國信託瑞">中國信託瑞</option>
-            <option value="台北富邦瑞">台北富邦瑞</option>
-            <option value="玉山銀行瑞">玉山銀行瑞</option>
-            <option value="台新銀行瑞">台新銀行瑞</option>
-            <option value="星展銀行瑞">星展銀行瑞</option>
-            <option value="中國信託杰">中國信託杰</option>
-            <option value="台北富邦杰">台北富邦杰</option>
-          </select>
-          <select id="installments">
-            <option value="1">一次付清</option>
-            <option value="3">分 3 期</option>
-            <option value="4">分 4 期</option>
-            <option value="6">分 6 期</option>
-            <option value="12">分 12 期</option>
-            <option value="24">分 24 期</option>
-            <option value="36">分 36 期</option>
-          </select>
-        </div>
-
-        <div class="form-row">
-          <select id="category">
-            <option value="飲食">飲食</option>
-            <option value="交通">交通</option>
-            <option value="娛樂">娛樂</option>
-            <option value="購物">購物</option>
-            <option value="個人">個人</option>
-            <option value="醫療">醫療</option>
-            <option value="家居">家居</option>
-            <option value="家庭">家庭</option>
-            <option value="生活">生活</option>
-            <option value="學習">學習</option>
-            <option value="其他">其他</option>
-          </select>
-          <input type="number" id="amount" placeholder="總金額">
-        </div>
-
-        <input type="text" id="summary" placeholder="摘要 (如: 買午餐 / 購買新手機)">
-
-        <div class="btn-group">
-          <button id="submitBtn" class="btn-submit" onclick="handleSubmit()">新增記帳</button>
-          <button id="cancelBtn" class="btn-cancel" onclick="resetForm()">取消編輯</button>
-        </div>
-      </div>
-
-      <!-- 查詢與功能 -->
-      <div class="card-panel filter-group">
-        <div class="panel-title">🔍 查詢與報表管理</div>
-        <div class="form-row">
-          <input type="text" id="searchInput" placeholder="搜尋關鍵字" oninput="render()">
-          <select id="filterCategory" onchange="render()">
-            <option value="ALL">所有類別</option>
-            <option value="飲食">飲食</option>
-            <option value="交通">交通</option>
-            <option value="娛樂">娛樂</option>
-            <option value="購物">購物</option>
-            <option value="個人">個人</option>
-            <option value="醫療">醫療</option>
-            <option value="家居">家居</option>
-            <option value="家庭">家庭</option>
-            <option value="生活">生活</option>
-            <option value="學習">學習</option>
-            <option value="其他">其他</option>
-          </select>
-        </div>
-        <button class="btn-excel" onclick="exportToExcel()">📊 匯出 Excel</button>
-      </div>
-
-      <!-- 明細列表 -->
-      <ul id="recordList"></ul>
-
-      <div class="card-panel" style="text-align: right; font-weight: bold; font-size: 1.1em;">
-        顯示項目總金額：NT$ <span id="totalAmount">0</span>
-      </div>
-    </div>
-
-    <!-- 側欄 -->
-    <div class="sidebar">
-      <div class="card-panel">
-        <div class="panel-title">🎯 預算與債務控管</div>
-        <div class="stat-box">
-          <div style="display:flex; justify-content:space-between; font-size:13px;">
-            <span>每月預算上限</span>
-            <span onclick="setBudget()" style="cursor:pointer; color:#007aff;">⚙️ 設定</span>
-          </div>
-          <div style="font-weight:bold; font-size:16px; margin-top:4px;" id="budgetStatus">NT$ 0 / 30,000</div>
-          <div class="budget-progress"><div id="progressBar" class="budget-bar"></div></div>
-        </div>
-
-        <div class="stat-box" style="margin-bottom:0;">
-          <div style="font-size:13px; color:#666;">💳 未結清分期總餘額 (預估)</div>
-          <div style="font-weight:bold; font-size:16px; color:#d9534f; margin-top:4px;" id="unpaidInstallments">NT$ 0</div>
-        </div>
-      </div>
-
-      <div class="card-panel">
-        <div class="panel-title">📊 當前顯示類別占比</div>
-        <div id="categoryStats"></div>
-      </div>
-
-      <div class="card-panel">
-        <div class="panel-title">📅 月份彙整</div>
-        <div id="monthList"></div>
-      </div>
-    </div>
-  </div>
-
-  <script>
-    // 已帶入 carey-book 的專屬 Config 設定
-    const firebaseConfig = {
-      apiKey: "AIzaSyCnwFZB5E1_wi5Ix6JmF7jwb8gdrfc6oyg",
-      authDomain: "carey-book.firebaseapp.com",
-      projectId: "carey-book",
-      storageBucket: "carey-book.firebasestorage.app",
-      messagingSenderId: "174416017858",
-      appId: "1:174416017858:web:30173966d6b778f529fe5b",
-      measurementId: "G-NPJ4J2VHJV"
-    };
-
-    // 初始化 Firebase
-    firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
-
-    let currentUser = null;
-    let records = JSON.parse(localStorage.getItem('my_expenses_v2')) || [];
-    let monthlyBudget = Number(localStorage.getItem('my_monthly_budget')) || 30000;
-    let editIndex = -1;
-    let selectedMonth = 'ALL';
-
-    document.getElementById('transDate').valueAsDate = new Date();
-
-    // 監聽登入狀態變更
-    auth.onAuthStateChanged(user => {
-      if (user) {
-        currentUser = user;
-        document.getElementById('userInfo').innerHTML = `✅ 已同步雲端：<b>${user.displayName || user.email}</b>`;
-        document.getElementById('loginBtn').style.display = 'none';
-        document.getElementById('logoutBtn').style.display = 'inline-block';
-        listenCloudData();
-      } else {
-        currentUser = null;
-        document.getElementById('userInfo').innerHTML = `🔒 未登入（目前為單機暫存模式）`;
-        document.getElementById('loginBtn').style.display = 'inline-block';
-        document.getElementById('logoutBtn').style.display = 'none';
-        render();
-      }
-    });
-
-    function loginGoogle() {
-      const provider = new firebase.auth.GoogleAuthProvider();
-      auth.signInWithPopup(provider).catch(err => alert("登入失敗：" + err.message));
-    }
-
-    function logoutGoogle() {
-      auth.signOut().then(() => alert("已登入單機模式"));
-    }
-
-    function listenCloudData() {
-      if (!currentUser) return;
-      db.collection('users').doc(currentUser.uid).collection('records')
-        .onSnapshot(snapshot => {
-          records = [];
-          snapshot.forEach(doc => {
-            records.push({ id: doc.id, ...doc.data() });
-          });
-          render();
-        });
-    }
-
-    function togglePayFields() {
-      const isCash = document.getElementById('payMethod').value === '現金';
-      document.getElementById('cardName').disabled = isCash;
-      document.getElementById('installments').disabled = isCash;
-    }
-
-    function applyTemplate(summary, amount, category, payMethod) {
-      document.getElementById('summary').value = summary;
-      document.getElementById('amount').value = amount;
-      document.getElementById('category').value = category;
-      document.getElementById('payMethod').value = payMethod;
-      togglePayFields();
-    }
-
-    function setBudget() {
-      const input = prompt('請輸入您的每月預算目標 (NT$):', monthlyBudget);
-      if (input !== null && !isNaN(input) && Number(input) > 0) {
-        monthlyBudget = Number(input);
-        localStorage.setItem('my_monthly_budget', monthlyBudget);
-        render();
-      }
-    }
-
-    async function handleSubmit() {
-      const transDate = document.getElementById('transDate').value;
-      const payMethod = document.getElementById('payMethod').value;
-      const cardName = payMethod === '現金' ? '現金' : document.getElementById('cardName').value;
-      const category = document.getElementById('category').value;
-      const installments = payMethod === '現金' ? 1 : Number(document.getElementById('installments').value);
-      const amount = Number(document.getElementById('amount').value);
-      const summary = document.getElementById('summary').value.trim();
-
-      if (!transDate || amount <= 0 || summary === '') return alert('請完整填寫日期、金額與摘要！');
-
-      const itemData = { transDate, payMethod, cardName, category, installments, amount, summary };
-
-      if (currentUser) {
-        if (editIndex === -1) {
-          await db.collection('users').doc(currentUser.uid).collection('records').add(itemData);
-        } else {
-          const docId = records[editIndex].id;
-          await db.collection('users').doc(currentUser.uid).collection('records').doc(docId).update(itemData);
-        }
-      } else {
-        if (editIndex === -1) records.push(itemData);
-        else records[editIndex] = itemData;
-        localStorage.setItem('my_expenses_v2', JSON.stringify(records));
-        render();
-      }
-      resetForm();
-    }
-
-    async function deleteRecord(index) {
-      if (!confirm('確定要刪除這筆記帳嗎？')) return;
-      if (currentUser) {
-        const docId = records[index].id;
-        await db.collection('users').doc(currentUser.uid).collection('records').doc(docId).delete();
-      } else {
-        records.splice(index, 1);
-        localStorage.setItem('my_expenses_v2', JSON.stringify(records));
-        render();
-      }
-    }
-
-    function editRecord(index) {
-      editIndex = index;
-      const item = records[index];
-      document.getElementById('transDate').value = item.transDate;
-      document.getElementById('payMethod').value = item.payMethod || '信用卡';
-      togglePayFields();
-
-      if (item.payMethod !== '現金') {
-        document.getElementById('cardName').value = item.cardName;
-        document.getElementById('installments').value = item.installments;
-      }
-
-      document.getElementById('category').value = item.category;
-      document.getElementById('amount').value = item.amount;
-      document.getElementById('summary').value = item.summary;
-
-      document.getElementById('submitBtn').innerText = '儲存修改';
-      document.getElementById('cancelBtn').style.display = 'block';
-    }
-
-    function resetForm() {
-      editIndex = -1;
-      document.getElementById('amount').value = '';
-      document.getElementById('summary').value = '';
-      document.getElementById('submitBtn').innerText = '新增記帳';
-      document.getElementById('cancelBtn').style.display = 'none';
-      document.getElementById('transDate').valueAsDate = new Date();
-      document.getElementById('payMethod').value = '信用卡';
-      togglePayFields();
-    }
-
-    function filterByMonth(monthKey) {
-      selectedMonth = (selectedMonth === monthKey) ? 'ALL' : monthKey;
-      render();
-    }
-
-    function render() {
-      const searchKeyword = document.getElementById('searchInput').value.toLowerCase();
-      const filterCat = document.getElementById('filterCategory').value;
-
-      records.sort((a, b) => new Date(b.transDate) - new Date(a.transDate));
-
-      let filteredRecords = records.filter(item => {
-        const itemMonth = item.transDate.substring(0, 7);
-        const matchesMonth = selectedMonth === 'ALL' || itemMonth === selectedMonth;
-        const matchesCat = filterCat === 'ALL' || item.category === filterCat;
-        const matchesSearch = item.summary.toLowerCase().includes(searchKeyword) || 
-                              item.cardName.toLowerCase().includes(searchKeyword);
-        return matchesMonth && matchesCat && matchesSearch;
-      });
-
-      renderMainList(filteredRecords);
-      renderCategoryStats(filteredRecords);
-      renderBudgetAndInstallments(filteredRecords);
-      renderSidebarMonths();
-    }
-
-    function renderMainList(filteredRecords) {
-      const listElement = document.getElementById('recordList');
-      const totalElement = document.getElementById('totalAmount');
-      listElement.innerHTML = '';
-      let total = 0;
-
-      filteredRecords.forEach((item) => {
-        const index = records.indexOf(item);
-        total += item.amount;
-        const isCash = item.payMethod === '現金';
-        const monthlyAmount = Math.round(item.amount / item.installments);
-        const installmentText = isCash 
-          ? '現金付清' 
-          : (item.installments > 1 ? `分 ${item.installments} 期 (約 NT$ ${monthlyAmount.toLocaleString()}/期)` : '一次付清');
-
-        const tagHtml = isCash ? `<span class="cash-tag">💵 現金</span>` : `<span class="card-name">💳 ${item.cardName}</span>`;
-
-        const li = document.createElement('li');
-        li.className = `card-item ${isCash ? 'cash-item' : ''}`;
-        li.innerHTML = `
-          <div class="item-header">
-            <div>${tagHtml} <span class="category-tag">${item.category}</span></div>
-            <span class="item-amount">NT$ ${item.amount.toLocaleString()}</span>
-          </div>
-          <div class="item-title">${item.summary}</div>
-          <div class="item-detail">📅 ${item.transDate} • ${installmentText}</div>
-          <div class="item-actions">
-            <button class="action-btn btn-edit" onclick="editRecord(${index})">✏️ 編輯</button>
-            <button class="action-btn btn-delete" onclick="deleteRecord(${index})">🗑️ 刪除</button>
-          </div>
-        `;
-        listElement.appendChild(li);
-      });
-
-      totalElement.innerText = total.toLocaleString();
-    }
-
-    function renderCategoryStats(filteredRecords) {
-      const catStatsEl = document.getElementById('categoryStats');
-      catStatsEl.innerHTML = '';
-      const total = filteredRecords.reduce((sum, item) => sum + item.amount, 0);
-      if (total === 0) return catStatsEl.innerHTML = '<div style="color:#999; font-size:13px;">無資料</div>';
-
-      const catMap = {};
-      filteredRecords.forEach(item => catMap[item.category] = (catMap[item.category] || 0) + item.amount);
-
-      Object.keys(catMap).sort((a,b) => catMap[b] - catMap[a]).forEach(cat => {
-        const amt = catMap[cat];
-        const pct = Math.round((amt / total) * 100);
-        catStatsEl.innerHTML += `
-          <div class="cat-item">
-            <div class="cat-header"><span>${cat} (${pct}%)</span><span>$${amt.toLocaleString()}</span></div>
-            <div class="cat-bar-bg"><div class="cat-bar-fill" style="width: ${pct}%"></div></div>
-          </div>`;
-      });
-    }
-
-    function renderBudgetAndInstallments(filteredRecords) {
-      const currentMonthTotal = filteredRecords.reduce((sum, item) => sum + item.amount, 0);
-      document.getElementById('budgetStatus').innerText = `NT$ ${currentMonthTotal.toLocaleString()} / ${monthlyBudget.toLocaleString()}`;
-      const pct = Math.min(Math.round((currentMonthTotal / monthlyBudget) * 100), 100);
-      const progressBarEl = document.getElementById('progressBar');
-      progressBarEl.style.width = `${pct}%`;
-      progressBarEl.className = 'budget-bar';
-      if (currentMonthTotal >= monthlyBudget) progressBarEl.classList.add('budget-danger');
-      else if (currentMonthTotal >= monthlyBudget * 0.8) progressBarEl.classList.add('budget-warning');
-
-      let unpaid = 0;
-      records.forEach(item => {
-        if (item.payMethod !== '現金' && item.installments > 1) {
-          unpaid += (item.amount - (item.amount / item.installments)); 
-        }
-      });
-      document.getElementById('unpaidInstallments').innerText = `NT$ ${Math.round(unpaid).toLocaleString()}`;
-    }
-
-    function renderSidebarMonths() {
-      const monthListEl = document.getElementById('monthList');
-      monthListEl.innerHTML = '';
-
-      const monthlyData = {};
-      records.forEach(item => {
-        const monthKey = item.transDate.substring(0, 7);
-        if (!monthlyData[monthKey]) monthlyData[monthKey] = { total: 0, cash: 0, card: 0 };
-        monthlyData[monthKey].total += item.amount;
-        if (item.payMethod === '現金') monthlyData[monthKey].cash += item.amount;
-        else monthlyData[monthKey].card += item.amount;
-      });
-
-      const sortedMonths = Object.keys(monthlyData).sort().reverse();
-      const allActive = selectedMonth === 'ALL' ? 'active' : '';
-      monthListEl.innerHTML += `<div class="month-card ${allActive}" onclick="filterByMonth('ALL')"><div style="font-weight:bold; font-size:13px;">全部歷史紀錄</div></div>`;
-
-      sortedMonths.forEach(mKey => {
-        const data = monthlyData[mKey];
-        const isActive = selectedMonth === mKey ? 'active' : '';
-        monthListEl.innerHTML += `
-          <div class="month-card ${isActive}" onclick="filterByMonth('${mKey}')">
-            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:13px;">
-              <span>📅 ${mKey}</span><span style="color:#d9534f;">$${data.total.toLocaleString()}</span>
-            </div>
-            <div style="font-size:11px; color:#666; display:flex; justify-content:space-between; margin-top:4px;">
-              <span>💳 $${data.card.toLocaleString()}</span><span>💵 $${data.cash.toLocaleString()}</span>
-            </div>
-          </div>`;
-      });
-    }
-
-    function exportToExcel() {
-      if (records.length === 0) return alert('沒有資料可匯出！');
-      const dataToExport = records.map(item => ({
-        "消費日期": item.transDate,
-        "付款方式": item.payMethod || '信用卡',
-        "信用卡/付款來源": item.payMethod === '現金' ? '現金' : item.cardName,
-        "消費類別": item.category,
-        "摘要說明": item.summary,
-        "總金額": item.amount,
-        "分期期數": item.payMethod === '現金' ? '現金付清' : (item.installments === 1 ? '一次付清' : `${item.installments} 期`),
-        "每期預估": item.payMethod === '現金' ? item.amount : Math.round(item.amount / item.installments)
-      }));
-
-      const worksheet = XLSX.utils.json_to_sheet(dataToExport);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "消費紀錄");
-      XLSX.writeFile(workbook, `消費記帳紀錄_${new Date().toISOString().slice(0,10)}.xlsx`);
-    }
-
-    togglePayFields();
-  </script>
-</body>
-</html>
+    
+      總累積金額
+      $0
+    
+
+    
+    
+      
+        消費項目
+        
+      
+      
+        
+          金額
+          
+        
+        
+          分類
+          
+            飲食
+            交通
+            娛樂
+            日常
+            其他
+          
+        
+      
+      
+        日期
+        
+      
+      
+        新增一筆記帳
+      
+    
+
+    
+    
+      消費明細
+      
+        載入中...
