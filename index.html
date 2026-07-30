@@ -1,52 +1,244 @@
-Carey Book 記帳本
-  
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carey Book 記帳本</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #f1f5f9; padding: 16px; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
+    .card { width: 100%; max-width: 420px; background: #ffffff; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); overflow: hidden; margin-top: 20px; }
+    .header { background: #4f46e5; color: white; padding: 24px; text-align: center; }
+    .header h1 { font-size: 22px; font-weight: bold; margin-bottom: 6px; }
+    .status { font-size: 13px; color: #c7d2fe; margin-bottom: 12px; word-break: break-all; }
+    .btn-login { background: white; color: #4f46e5; font-weight: bold; padding: 12px 24px; border-radius: 50px; border: none; font-size: 15px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15); display: inline-block; }
+    .btn-logout { background: #3730a3; color: white; padding: 6px 14px; border-radius: 20px; border: none; font-size: 12px; cursor: pointer; display: none; }
+    .total-box { background: #eef2ff; padding: 20px; text-align: center; border-bottom: 1px solid #e0e7ff; }
+    .total-title { font-size: 12px; color: #6366f1; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
+    .total-amount { font-size: 32px; font-weight: 900; color: #3730a3; margin-top: 4px; }
+    .form-box { padding: 20px; border-bottom: 1px solid #f1f5f9; display: none; flex-direction: column; gap: 12px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group label { font-size: 12px; font-weight: bold; color: #64748b; }
+    .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-submit { background: #4f46e5; color: white; font-weight: bold; padding: 12px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; margin-top: 6px; }
+    .records-box { padding: 20px; }
+    .records-title { font-size: 14px; font-weight: bold; color: #334155; margin-bottom: 12px; }
+    .records-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .record-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .item-title { font-weight: bold; color: #1e293b; font-size: 14px; }
+    .item-tag { font-size: 11px; background: #e2e8f0; color: #475569; padding: 2px 6px; border-radius: 4px; font-weight: normal; margin-left: 6px; }
+    .item-date { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .item-amount { font-weight: bold; color: #4f46e5; font-size: 16px; }
+    .btn-delete { color: #f87171; background: none; border: none; font-size: 12px; cursor: pointer; margin-left: 10px; }
+    .empty-msg { text-align: center; color: #94a3b8; font-size: 14px; padding: 20px; list-style: none; }
+    .error-msg { color: #ef4444; font-weight: bold; background: #fee2e2; padding: 8px; border-radius: 6px; font-size: 12px; margin-top: 8px; }
+  </style>
 
-  
-  
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, query, where, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+    const firebaseConfig = {
+      apiKey: "AIzaSyCnwFZB5E1_wi5Ix6JmF7jwb8gdrfc6oyg",
+      authDomain: "carey-book.firebaseapp.com",
+      projectId: "carey-book",
+      storageBucket: "carey-book.firebasestorage.app",
+      messagingSenderId: "174416017858",
+      appId: "1:174416017858:web:30173966d6b778f529fe5b",
+      measurementId: "G-NPJ4J2VHJV"
+    };
 
-  
-    
-      Carey Book 記帳本
-      載入狀態中...
-      使用 Google 帳號同步
-      登出帳號
-    
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
 
-    
-      總累積金額
-      $0
-    
+    let currentUser = null;
+    let unsubscribe = null;
 
-    
-      
-        消費項目
-        
-      
-      
-        
-          金額
-          
-        
-        
-          分類
-          
-            飲食
-            交通
-            娛樂
-            日常
-            其他
-          
-        
-      
-      
-        日期
-        
-      
-      新增一筆記帳
-    
+    window.addEventListener('DOMContentLoaded', async () => {
+      const loginBtn = document.getElementById('login-btn');
+      const logoutBtn = document.getElementById('logout-btn');
+      const userStatus = document.getElementById('user-status');
+      const recordForm = document.getElementById('record-form');
+      const recordsList = document.getElementById('records-list');
+      const totalAmountEl = document.getElementById('total-amount');
 
-    
-      消費明細
-      
-        載入中...
+      document.getElementById('date').valueAsDate = new Date();
+
+      // 檢查轉址結果
+      try {
+        await getRedirectResult(auth);
+      } catch (err) {
+        userStatus.innerHTML = `<div class="error-msg">轉址登入錯誤：${err.message}</div>`;
+      }
+
+      // 登入點擊事件
+      loginBtn.addEventListener('click', async () => {
+        userStatus.textContent = "準備開啟 Google 登入...";
+        try {
+          await signInWithPopup(auth, provider);
+        } catch (popupErr) {
+          console.warn("Popup 失敗，嘗試轉址：", popupErr);
+          try {
+            await signInWithRedirect(auth, provider);
+          } catch (redirectErr) {
+            userStatus.innerHTML = `<div class="error-msg">登入失敗：${redirectErr.message}</div>`;
+          }
+        }
+      });
+
+      logoutBtn.addEventListener('click', () => signOut(auth));
+
+      // 監聽登入狀態
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (user) {
+          userStatus.innerHTML = `<span style="color:#4ade80; font-weight:bold;">已登入：${user.displayName || user.email}</span>`;
+          loginBtn.style.display = 'none';
+          logoutBtn.style.display = 'inline-block';
+          recordForm.style.display = 'flex';
+          loadRecords(user.uid);
+        } else {
+          userStatus.innerHTML = `<span>請先登入以同步雲端資料</span>`;
+          loginBtn.style.display = 'inline-block';
+          logoutBtn.style.display = 'none';
+          recordForm.style.display = 'none';
+          recordsList.innerHTML = '<li class="empty-msg">登入後即可檢視你的記帳明細</li>';
+          totalAmountEl.textContent = '0';
+          if (unsubscribe) unsubscribe();
+        }
+      });
+
+      // 表單提交
+      recordForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+
+        const title = document.getElementById('title').value;
+        const amount = Number(document.getElementById('amount').value);
+        const category = document.getElementById('category').value;
+        const date = document.getElementById('date').value;
+
+        try {
+          await addDoc(collection(db, "records"), {
+            uid: currentUser.uid,
+            title,
+            amount,
+            category,
+            date,
+            createdAt: new Date()
+          });
+          recordForm.reset();
+          document.getElementById('date').valueAsDate = new Date();
+        } catch (error) {
+          alert("新增紀錄失敗（請確認資料庫權限）：" + error.message);
+        }
+      });
+
+      // 載入紀錄（已移除 orderBy，改由前端記憶體排序，防止 Index 報錯）
+      function loadRecords(uid) {
+        const q = query(collection(db, "records"), where("uid", "==", uid));
+        
+        unsubscribe = onSnapshot(q, (snapshot) => {
+          recordsList.innerHTML = '';
+          let total = 0;
+
+          if (snapshot.empty) {
+            recordsList.innerHTML = '<li class="empty-msg">目前還沒有記帳紀錄喔！</li>';
+            totalAmountEl.textContent = '0';
+            return;
+          }
+
+          // 抓取所有資料並在前端排序 (日期由新到舊)
+          const items = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ id: docSnap.id, ...docSnap.data() });
+          });
+          items.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+          items.forEach((item) => {
+            total += item.amount;
+            const li = document.createElement('li');
+            li.className = "record-item";
+            li.innerHTML = `
+              <div>
+                <div class="item-title">${item.title}<span class="item-tag">${item.category}</span></div>
+                <div class="item-date">${item.date}</div>
+              </div>
+              <div>
+                <span class="item-amount">$${item.amount}</span>
+                <button onclick="deleteRecord('${item.id}')" class="btn-delete">刪除</button>
+              </div>
+            `;
+            recordsList.appendChild(li);
+          });
+
+          totalAmountEl.textContent = total.toLocaleString();
+        }, (error) => {
+          userStatus.innerHTML = `<div class="error-msg">Firestore 資料讀取失敗：${error.message}</div>`;
+        });
+      }
+    });
+
+    window.deleteRecord = async (id) => {
+      if (confirm("確定要刪除這筆紀錄嗎？")) {
+        await deleteDoc(doc(db, "records", id));
+      }
+    };
+  </script>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>Carey Book 記帳本</h1>
+      <p id="user-status" class="status">載入狀態中...</p>
+      <button id="login-btn" class="btn-login">🔑 使用 Google 帳號同步</button>
+      <button id="logout-btn" class="btn-logout">登出帳號</button>
+    </div>
+
+    <div class="total-box">
+      <div class="total-title">總累積金額</div>
+      <div class="total-amount">$<span id="total-amount">0</span></div>
+    </div>
+
+    <form id="record-form" class="form-box">
+      <div class="form-group">
+        <label>消費項目</label>
+        <input type="text" id="title" required placeholder="例如：午餐、搭捷運">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>金額</label>
+          <input type="number" id="amount" required placeholder="100">
+        </div>
+        <div class="form-group">
+          <label>分類</label>
+          <select id="category">
+            <option value="飲食">飲食</option>
+            <option value="交通">交通</option>
+            <option value="娛樂">娛樂</option>
+            <option value="日常">日常</option>
+            <option value="其他">其他</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>日期</label>
+        <input type="date" id="date" required>
+      </div>
+      <button type="submit" class="btn-submit">➕ 新增一筆記帳</button>
+    </form>
+
+    <div class="records-box">
+      <div class="records-title">消費明細</div>
+      <ul id="records-list" class="records-list">
+        <li class="empty-msg">載入中...</li>
+      </ul>
+    </div>
+  </div>
+</body>
+</html>
