@@ -3,36 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Carey Book 記帳本</title>
+  <title>Carey Book 雲端記帳本</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: #f1f5f9; padding: 16px; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
-    .card { width: 100%; max-width: 420px; background: #ffffff; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); overflow: hidden; margin-top: 20px; }
-    .header { background: #4f46e5; color: white; padding: 24px; text-align: center; }
-    .header h1 { font-size: 22px; font-weight: bold; margin-bottom: 6px; }
-    .status { font-size: 13px; color: #c7d2fe; margin-bottom: 12px; word-break: break-all; }
-    .btn-login { background: white; color: #4f46e5; font-weight: bold; padding: 12px 24px; border-radius: 50px; border: none; font-size: 15px; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15); display: inline-block; }
-    .btn-logout { background: #3730a3; color: white; padding: 6px 14px; border-radius: 20px; border: none; font-size: 12px; cursor: pointer; display: none; }
-    .total-box { background: #eef2ff; padding: 20px; text-align: center; border-bottom: 1px solid #e0e7ff; }
-    .total-title { font-size: 12px; color: #6366f1; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; }
-    .total-amount { font-size: 32px; font-weight: 900; color: #3730a3; margin-top: 4px; }
-    .form-box { padding: 20px; border-bottom: 1px solid #f1f5f9; display: none; flex-direction: column; gap: 12px; }
-    .form-group { display: flex; flex-direction: column; gap: 4px; }
-    .form-group label { font-size: 12px; font-weight: bold; color: #64748b; }
-    .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; outline: none; }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .btn-submit { background: #4f46e5; color: white; font-weight: bold; padding: 12px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; margin-top: 6px; }
-    .records-box { padding: 20px; }
-    .records-title { font-size: 14px; font-weight: bold; color: #334155; margin-bottom: 12px; }
-    .records-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
-    .record-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0; }
-    .item-title { font-weight: bold; color: #1e293b; font-size: 14px; }
-    .item-tag { font-size: 11px; background: #e2e8f0; color: #475569; padding: 2px 6px; border-radius: 4px; font-weight: normal; margin-left: 6px; }
-    .item-date { font-size: 11px; color: #94a3b8; margin-top: 2px; }
-    .item-amount { font-weight: bold; color: #4f46e5; font-size: 16px; }
-    .btn-delete { color: #f87171; background: none; border: none; font-size: 12px; cursor: pointer; margin-left: 10px; }
-    .empty-msg { text-align: center; color: #94a3b8; font-size: 14px; padding: 20px; list-style: none; }
-    .error-msg { color: #ef4444; font-weight: bold; background: #fee2e2; padding: 8px; border-radius: 6px; font-size: 12px; margin-top: 8px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    body { background-color: #f8fafc; color: #334155; padding: 12px; min-height: 100vh; display: flex; justify-content: center; }
+    .app-card { width: 100%; max-width: 440px; background: #ffffff; border-radius: 20px; box-shadow: 0 10px 30px rgba(79, 70, 229, 0.12); overflow: hidden; margin-bottom: 20px; }
+    
+    /* Header */
+    .header { background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white; padding: 24px 20px; text-align: center; position: relative; }
+    .header h1 { font-size: 22px; font-weight: 800; tracking-wide: 1px; margin-bottom: 6px; }
+    .user-badge { font-size: 13px; color: #e0e7ff; background: rgba(255,255,255,0.15); padding: 4px 12px; border-radius: 20px; display: inline-block; margin-bottom: 12px; }
+    .btn-auth { background: #ffffff; color: #4f46e5; font-weight: 700; padding: 10px 22px; border-radius: 50px; border: none; font-size: 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: all 0.2s; }
+    .btn-auth:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,0.2); }
+    .btn-logout { background: rgba(255,255,255,0.2); color: white; padding: 6px 14px; border-radius: 20px; border: none; font-size: 12px; cursor: pointer; display: none; }
+
+    /* Summary Bar */
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #eef2ff; border-bottom: 1px solid #e0e7ff; padding: 16px 10px; text-align: center; }
+    .summary-item .label { font-size: 11px; color: #6366f1; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
+    .summary-item .val { font-size: 18px; font-weight: 800; color: #1e1b4b; }
+    .summary-item .val.income { color: #16a34a; }
+    .summary-item .val.expense { color: #dc2626; }
+
+    /* Form Section */
+    .form-container { padding: 20px; border-bottom: 8px solid #f1f5f9; display: none; flex-direction: column; gap: 14px; }
+    .type-toggle { display: flex; background: #f1f5f9; pading: 4px; border-radius: 10px; padding: 3px; }
+    .type-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; background: transparent; color: #64748b; transition: 0.2s; }
+    .type-btn.active-exp { background: #ef4444; color: white; }
+    .type-btn.active-inc { background: #22c55e; color: white; }
+
+    .input-group { display: flex; flex-direction: column; gap: 4px; }
+    .input-group label { font-size: 12px; font-weight: 700; color: #64748b; }
+    .input-group input, .input-group select { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; background: #fff; }
+    .input-group input:focus, .input-group select:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn-submit { background: #4f46e5; color: white; font-weight: 800; padding: 12px; border-radius: 10px; border: none; font-size: 15px; cursor: pointer; margin-top: 4px; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2); }
+
+    /* Records List */
+    .records-container { padding: 20px; }
+    .records-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .records-title { font-size: 15px; font-weight: 800; color: #1e293b; }
+    .filter-select { font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; color: #475569; }
+
+    .record-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .record-card { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .record-info { display: flex; flex-direction: column; gap: 2px; }
+    .record-title { font-weight: 700; font-size: 14px; color: #0f172a; display: flex; align-items: center; gap: 6px; }
+    .category-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: #f1f5f9; color: #475569; }
+    .record-meta { font-size: 11px; color: #94a3b8; }
+    .record-amount { font-weight: 800; font-size: 16px; }
+    .record-amount.exp { color: #dc2626; }
+    .record-amount.inc { color: #16a34a; }
+    .btn-del { color: #94a3b8; background: none; border: none; font-size: 13px; cursor: pointer; padding: 4px; margin-left: 8px; }
+    .btn-del:hover { color: #ef4444; }
+
+    .empty-state { text-align: center; color: #94a3b8; font-size: 14px; padding: 30px 10px; }
+    .error-alert { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 12px; margin-top: 10px; }
   </style>
 
   <!-- Firebase SDK -->
@@ -56,8 +82,32 @@
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
+    // 分類選單資料
+    const categories = {
+      expense: [
+        { val: "🍕 餐飲飲食", label: "🍕 餐飲飲食" },
+        { val: "🚌 交通出行", label: "🚌 交通出行" },
+        { val: "🛒 購物消費", label: "🛒 購物消費" },
+        { val: "🎮 娛樂休閒", label: "🎮 娛樂休閒" },
+        { val: "🏠 居家生活", label: "🏠 居家生活" },
+        { val: "💡 帳單雜費", label: "💡 帳單雜費" },
+        { val: "💊 醫療保健", label: "💊 醫療保健" },
+        { val: "🎓 學習教育", label: "🎓 學習教育" },
+        { val: "✈️ 旅遊出行", label: "✈️ 旅遊出行" },
+        { val: "🎁 其它支出", label: "🎁 其它支出" }
+      ],
+      income: [
+        { val: "💼 薪資收入", label: "💼 薪資收入" },
+        { val: "💰 投資理財", label: "💰 投資理財" },
+        { val: "🧧 獎金紅包", label: "🧧 獎金紅包" },
+        { val: "🪙 其它收入", label: "🪙 其它收入" }
+      ]
+    };
+
     let currentUser = null;
     let unsubscribe = null;
+    let currentType = 'expense'; // 'expense' or 'income'
+    let rawRecords = [];
 
     window.addEventListener('DOMContentLoaded', async () => {
       const loginBtn = document.getElementById('login-btn');
@@ -65,50 +115,81 @@
       const userStatus = document.getElementById('user-status');
       const recordForm = document.getElementById('record-form');
       const recordsList = document.getElementById('records-list');
-      const totalAmountEl = document.getElementById('total-amount');
+      const categorySelect = document.getElementById('category');
+      const filterSelect = document.getElementById('filter-select');
 
       document.getElementById('date').valueAsDate = new Date();
+
+      // 初始化分類選單
+      updateCategoryOptions();
+
+      // 支出 / 收入 切換按鈕
+      document.getElementById('btn-type-exp').addEventListener('click', () => setType('expense'));
+      document.getElementById('btn-type-inc').addEventListener('click', () => setType('income'));
+
+      function setType(type) {
+        currentType = type;
+        const expBtn = document.getElementById('btn-type-exp');
+        const incBtn = document.getElementById('btn-type-inc');
+        if (type === 'expense') {
+          expBtn.className = 'type-btn active-exp';
+          incBtn.className = 'type-btn';
+        } else {
+          expBtn.className = 'type-btn';
+          incBtn.className = 'type-btn active-inc';
+        }
+        updateCategoryOptions();
+      }
+
+      function updateCategoryOptions() {
+        categorySelect.innerHTML = '';
+        categories[currentType].forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.val;
+          opt.textContent = c.label;
+          categorySelect.appendChild(opt);
+        });
+      }
 
       // 檢查轉址結果
       try {
         await getRedirectResult(auth);
       } catch (err) {
-        userStatus.innerHTML = `<div class="error-msg">轉址登入錯誤：${err.message}</div>`;
+        userStatus.innerHTML = `<div class="error-alert">轉址錯誤：${err.message}</div>`;
       }
 
-      // 登入點擊事件
+      // 登入事件
       loginBtn.addEventListener('click', async () => {
-        userStatus.textContent = "準備開啟 Google 登入...";
+        userStatus.textContent = "開啟 Google 登入中...";
         try {
           await signInWithPopup(auth, provider);
         } catch (popupErr) {
-          console.warn("Popup 失敗，嘗試轉址：", popupErr);
           try {
             await signInWithRedirect(auth, provider);
           } catch (redirectErr) {
-            userStatus.innerHTML = `<div class="error-msg">登入失敗：${redirectErr.message}</div>`;
+            userStatus.innerHTML = `<div class="error-alert">登入失敗：${redirectErr.message}</div>`;
           }
         }
       });
 
       logoutBtn.addEventListener('click', () => signOut(auth));
 
-      // 監聽登入狀態
+      // 狀態監聽
       onAuthStateChanged(auth, (user) => {
         currentUser = user;
         if (user) {
-          userStatus.innerHTML = `<span style="color:#4ade80; font-weight:bold;">已登入：${user.displayName || user.email}</span>`;
+          userStatus.innerHTML = `已登入：<b>${user.displayName || user.email}</b>`;
           loginBtn.style.display = 'none';
           logoutBtn.style.display = 'inline-block';
           recordForm.style.display = 'flex';
           loadRecords(user.uid);
         } else {
-          userStatus.innerHTML = `<span>請先登入以同步雲端資料</span>`;
+          userStatus.innerHTML = `請先登入以同步雲端資料`;
           loginBtn.style.display = 'inline-block';
           logoutBtn.style.display = 'none';
           recordForm.style.display = 'none';
-          recordsList.innerHTML = '<li class="empty-msg">登入後即可檢視你的記帳明細</li>';
-          totalAmountEl.textContent = '0';
+          recordsList.innerHTML = '<li class="empty-state">登入後即可開始記帳與檢視明細</li>';
+          resetTotals();
           if (unsubscribe) unsubscribe();
         }
       });
@@ -126,61 +207,100 @@
         try {
           await addDoc(collection(db, "records"), {
             uid: currentUser.uid,
+            type: currentType,
             title,
             amount,
             category,
             date,
             createdAt: new Date()
           });
-          recordForm.reset();
+          document.getElementById('title').value = '';
+          document.getElementById('amount').value = '';
           document.getElementById('date').valueAsDate = new Date();
         } catch (error) {
-          alert("新增紀錄失敗（請確認資料庫權限）：" + error.message);
+          alert("新增紀錄失敗：" + error.message);
         }
       });
 
-      // 載入紀錄（已移除 orderBy，改由前端記憶體排序，防止 Index 報錯）
+      // 篩選事件
+      filterSelect.addEventListener('change', renderRecords);
+
+      // 載入資料
       function loadRecords(uid) {
         const q = query(collection(db, "records"), where("uid", "==", uid));
-        
         unsubscribe = onSnapshot(q, (snapshot) => {
-          recordsList.innerHTML = '';
-          let total = 0;
-
-          if (snapshot.empty) {
-            recordsList.innerHTML = '<li class="empty-msg">目前還沒有記帳紀錄喔！</li>';
-            totalAmountEl.textContent = '0';
-            return;
-          }
-
-          // 抓取所有資料並在前端排序 (日期由新到舊)
-          const items = [];
+          rawRecords = [];
           snapshot.forEach((docSnap) => {
-            items.push({ id: docSnap.id, ...docSnap.data() });
+            rawRecords.push({ id: docSnap.id, ...docSnap.data() });
           });
-          items.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-          items.forEach((item) => {
-            total += item.amount;
-            const li = document.createElement('li');
-            li.className = "record-item";
-            li.innerHTML = `
-              <div>
-                <div class="item-title">${item.title}<span class="item-tag">${item.category}</span></div>
-                <div class="item-date">${item.date}</div>
-              </div>
-              <div>
-                <span class="item-amount">$${item.amount}</span>
-                <button onclick="deleteRecord('${item.id}')" class="btn-delete">刪除</button>
-              </div>
-            `;
-            recordsList.appendChild(li);
-          });
-
-          totalAmountEl.textContent = total.toLocaleString();
+          // 日期降序排序
+          rawRecords.sort((a, b) => new Date(b.date) - new Date(a.date));
+          renderRecords();
         }, (error) => {
-          userStatus.innerHTML = `<div class="error-msg">Firestore 資料讀取失敗：${error.message}</div>`;
+          recordsList.innerHTML = `<li class="error-alert">讀取資料失敗：${error.message}</li>`;
         });
+      }
+
+      // 渲染畫面與統計
+      function renderRecords() {
+        const filterVal = filterSelect.value;
+        recordsList.innerHTML = '';
+
+        let totalInc = 0;
+        let totalExp = 0;
+
+        rawRecords.forEach(r => {
+          const type = r.type || 'expense';
+          if (type === 'income') totalInc += r.amount;
+          else totalExp += r.amount;
+        });
+
+        document.getElementById('total-inc').textContent = '$' + totalInc.toLocaleString();
+        document.getElementById('total-exp').textContent = '$' + totalExp.toLocaleString();
+        const balance = totalInc - totalExp;
+        const balEl = document.getElementById('total-bal');
+        balEl.textContent = (balance >= 0 ? '$' : '-$') + Math.abs(balance).toLocaleString();
+        balEl.style.color = balance >= 0 ? '#16a34a' : '#dc2626';
+
+        // 篩選列表
+        const filtered = rawRecords.filter(r => {
+          const type = r.type || 'expense';
+          if (filterVal === 'all') return true;
+          if (filterVal === 'expense') return type === 'expense';
+          if (filterVal === 'income') return type === 'income';
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          recordsList.innerHTML = '<li class="empty-state">尚無相關的記帳明細</li>';
+          return;
+        }
+
+        filtered.forEach(item => {
+          const isInc = item.type === 'income';
+          const li = document.createElement('li');
+          li.className = "record-card";
+          li.innerHTML = `
+            <div class="record-info">
+              <div class="record-title">
+                ${item.title}
+                <span class="category-tag">${item.category}</span>
+              </div>
+              <div class="record-meta">${item.date}</div>
+            </div>
+            <div style="display:flex; align-items:center;">
+              <span class="record-amount ${isInc ? 'inc' : 'exp'}">${isInc ? '+' : '-'}$${item.amount}</span>
+              <button onclick="deleteRecord('${item.id}')" class="btn-del" title="刪除">✕</button>
+            </div>
+          `;
+          recordsList.appendChild(li);
+        });
+      }
+
+      function resetTotals() {
+        document.getElementById('total-bal').textContent = '$0';
+        document.getElementById('total-inc').textContent = '$0';
+        document.getElementById('total-exp').textContent = '$0';
       }
     });
 
@@ -192,51 +312,76 @@
   </script>
 </head>
 <body>
-  <div class="card">
+  <div class="app-card">
+    <!-- Header -->
     <div class="header">
       <h1>Carey Book 記帳本</h1>
-      <p id="user-status" class="status">載入狀態中...</p>
-      <button id="login-btn" class="btn-login">🔑 使用 Google 帳號同步</button>
-      <button id="logout-btn" class="btn-logout">登出帳號</button>
-    </div>
-
-    <div class="total-box">
-      <div class="total-title">總累積金額</div>
-      <div class="total-amount">$<span id="total-amount">0</span></div>
-    </div>
-
-    <form id="record-form" class="form-box">
-      <div class="form-group">
-        <label>消費項目</label>
-        <input type="text" id="title" required placeholder="例如：午餐、搭捷運">
+      <div id="user-status" class="user-badge">載入狀態中...</div>
+      <div>
+        <button id="login-btn" class="btn-auth">🔑 使用 Google 帳號同步</button>
+        <button id="logout-btn" class="btn-logout">登出帳號</button>
       </div>
-      <div class="form-row">
-        <div class="form-group">
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-grid">
+      <div class="summary-item">
+        <div class="label">淨結餘</div>
+        <div id="total-bal" class="val">$0</div>
+      </div>
+      <div class="summary-item">
+        <div class="label">總收入</div>
+        <div id="total-inc" class="val income">$0</div>
+      </div>
+      <div class="summary-item">
+        <div class="label">總支出</div>
+        <div id="total-exp" class="val expense">$0</div>
+      </div>
+    </div>
+
+    <!-- Input Form -->
+    <form id="record-form" class="form-container">
+      <div class="type-toggle">
+        <button type="button" id="btn-type-exp" class="type-btn active-exp">💸 支出</button>
+        <button type="button" id="btn-type-inc" class="type-btn">💰 收入</button>
+      </div>
+
+      <div class="input-group">
+        <label>消費 / 收入項目</label>
+        <input type="text" id="title" required placeholder="例如：早餐、發薪水">
+      </div>
+
+      <div class="grid-2">
+        <div class="input-group">
           <label>金額</label>
           <input type="number" id="amount" required placeholder="100">
         </div>
-        <div class="form-group">
+        <div class="input-group">
           <label>分類</label>
-          <select id="category">
-            <option value="飲食">飲食</option>
-            <option value="交通">交通</option>
-            <option value="娛樂">娛樂</option>
-            <option value="日常">日常</option>
-            <option value="其他">其他</option>
-          </select>
+          <select id="category"></select>
         </div>
       </div>
-      <div class="form-group">
+
+      <div class="input-group">
         <label>日期</label>
         <input type="date" id="date" required>
       </div>
-      <button type="submit" class="btn-submit">➕ 新增一筆記帳</button>
+
+      <button type="submit" class="btn-submit">➕ 新增一筆紀錄</button>
     </form>
 
-    <div class="records-box">
-      <div class="records-title">消費明細</div>
-      <ul id="records-list" class="records-list">
-        <li class="empty-msg">載入中...</li>
+    <!-- Records -->
+    <div class="records-container">
+      <div class="records-header">
+        <div class="records-title">消費與收入明細</div>
+        <select id="filter-select" class="filter-select">
+          <option value="all">全部顯示</option>
+          <option value="expense">只看支出</option>
+          <option value="income">只看收入</option>
+        </select>
+      </div>
+      <ul id="records-list" class="record-list">
+        <li class="empty-state">載入中...</li>
       </ul>
     </div>
   </div>
