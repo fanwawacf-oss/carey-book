@@ -1,112 +1,535 @@
-Carey Book 雲端記帳本
-  
-
-  
-
-  
-  
-
-
-  🎉 成功新增一筆紀錄！
-
-  
+    <!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Carey Book 雲端記帳本</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #f1f5f9; color: #334155; padding: 16px; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
     
-      
-        Carey Book 記帳本
-        載入中...
-        
-          🔑 使用 Google 帳號同步
-          登出帳號
-        
-      
+    .dashboard { width: 100%; max-width: 960px; display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 10px; }
+    @media (min-width: 768px) {
+      .dashboard { grid-template-columns: 380px 1fr; }
+    }
 
-      
-
-      
-        
-          💸 支出
-          💰 收入
-        
-
-        
-          消費 / 收入項目
-          
-        
-
-        
-          
-            金額
-            
-          
-          
-            記帳類別
-            
-          
-        
-
-        
-          
-            信用卡 / 付款方式
-            
-              💵 現金 / 轉帳
-              💳 國泰世華瑞
-              💳 元大銀行瑞
-              💳 中國信託瑞
-              💳 台北富邦瑞
-              💳 玉山銀行瑞
-              💳 台新銀行瑞
-              💳 星展銀行瑞
-              💳 中國信託杰
-              💳 台北富邦杰
-            
-          
-          
-            刷卡分期期數
-            
-              不分期 (1期)
-              3 期
-              4 期
-              6 期
-              12 期
-              24 期
-              36 期
-            
-          
-        
-
-        
-          日期
-          
-        
-
-        ➕ 新增一筆紀錄
-      
+    .card { background: #ffffff; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); overflow: hidden; border: 1px solid #e2e8f0; position: relative; }
     
+    /* Header */
+    .header { background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: white; padding: 20px; text-align: center; }
+    .header h1 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .user-badge { font-size: 12px; color: #c7d2fe; background: rgba(255,255,255,0.15); padding: 3px 10px; border-radius: 20px; display: inline-block; margin-bottom: 10px; }
+    .btn-auth { background: #ffffff; color: #4f46e5; font-weight: 700; padding: 8px 18px; border-radius: 50px; border: none; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .btn-logout { background: rgba(255,255,255,0.2); color: white; padding: 5px 12px; border-radius: 20px; border: none; font-size: 11px; cursor: pointer; display: none; }
 
-    
-      
-        📅 本月紀錄總覽
-        
+    /* Toast 提示條 */
+    .toast { display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #22c55e; color: white; padding: 10px 20px; border-radius: 50px; font-size: 14px; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 9999; }
+
+    /* Summary Bar */
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #eef2ff; border-bottom: 1px solid #e0e7ff; padding: 14px 8px; text-align: center; }
+    .summary-item .label { font-size: 10px; color: #6366f1; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 2px; }
+    .summary-item .val { font-size: 16px; font-weight: 800; color: #1e1b4b; }
+    .summary-item .val.income { color: #16a34a; }
+    .summary-item .val.expense { color: #dc2626; }
+
+    /* Form */
+    .form-box { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .type-toggle { display: flex; background: #f1f5f9; padding: 3px; border-radius: 10px; }
+    .type-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; background: transparent; color: #64748b; }
+    .type-btn.active-exp { background: #ef4444; color: white; }
+    .type-btn.active-inc { background: #22c55e; color: white; }
+
+    .input-group { display: flex; flex-direction: column; gap: 4px; }
+    .input-group label { font-size: 11px; font-weight: 700; color: #64748b; }
+    .input-group input, .input-group select { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; background: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .btn-submit { background: #4f46e5; color: white; font-weight: 800; padding: 12px; border-radius: 8px; border: none; font-size: 15px; cursor: pointer; margin-top: 4px; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2); }
+
+    /* Monthly Sidebar Section */
+    .month-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #f1f5f9; background: #fafafa; flex-wrap: wrap; gap: 8px; }
+    .month-title { font-size: 15px; font-weight: 800; color: #1e293b; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .month-picker-input { padding: 5px 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: bold; color: #4f46e5; outline: none; background: #fff; }
+    .btn-export { background: #16a34a; color: white; font-weight: 700; padding: 6px 12px; border-radius: 8px; border: none; font-size: 12px; cursor: pointer; }
+
+    .records-box { padding: 16px 20px; }
+    .record-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    .record-card { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .record-info { display: flex; flex-direction: column; gap: 3px; }
+    .record-title { font-weight: 700; font-size: 14px; color: #0f172a; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #e2e8f0; color: #475569; }
+    .card-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #e0e7ff; color: #4338ca; }
+    .installment-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #b45309; }
+    .record-meta { font-size: 11px; color: #94a3b8; }
+    .record-amount { font-weight: 800; font-size: 15px; }
+    .record-amount.exp { color: #dc2626; }
+    .record-amount.inc { color: #16a34a; }
+    .btn-del { color: #94a3b8; background: none; border: none; font-size: 13px; cursor: pointer; padding: 4px; margin-left: 6px; }
+    .btn-del:hover { color: #ef4444; }
+
+    .empty-state { text-align: center; color: #94a3b8; font-size: 14px; padding: 30px 10px; }
+  </style>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getFirestore, collection, addDoc, query, where, onSnapshot, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCnwFZB5E1_wi5Ix6JmF7jwb8gdrfc6oyg",
+      authDomain: "carey-book.firebaseapp.com",
+      projectId: "carey-book",
+      storageBucket: "carey-book.firebasestorage.app",
+      messagingSenderId: "174416017858",
+      appId: "1:174416017858:web:30173966d6b778f529fe5b",
+      measurementId: "G-NPJ4J2VHJV"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const provider = new GoogleAuthProvider();
+
+    const defaultExpCats = ["飲食", "交通", "娛樂", "購物", "個人", "醫療", "家居", "家庭", "生活", "學習", "其他"];
+    const defaultIncCats = ["薪資", "獎金", "投資", "副業", "紅包", "其他"];
+
+    let currentUser = null;
+    let currentType = 'expense';
+    let allRecords = [];
+
+    // 快取存取函數
+    function loadLocal() {
+      try {
+        return JSON.parse(localStorage.getItem('carey_book_db_v2') || '[]');
+      } catch(e) { return []; }
+    }
+    function saveLocal(data) {
+      try {
+        localStorage.setItem('carey_book_db_v2', JSON.stringify(data));
+      } catch(e) {}
+    }
+
+    // 提示通知
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const loginBtn = document.getElementById('login-btn');
+      const logoutBtn = document.getElementById('logout-btn');
+      const userStatus = document.getElementById('user-status');
+      const recordForm = document.getElementById('record-form');
+      const recordsList = document.getElementById('records-list');
+      const monthPicker = document.getElementById('month-picker');
+      const categorySelect = document.getElementById('category');
+
+      // 初始化當前年月
+      const now = new Date();
+      const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      monthPicker.value = currentMonthStr;
+      document.getElementById('date').valueAsDate = now;
+
+      // 載入本地儲存資料 (保證畫面秒出)
+      allRecords = loadLocal();
+      renderRecords();
+      renderCategoryOptions();
+
+      // 切換 支出 / 收入
+      document.getElementById('btn-type-exp').addEventListener('click', () => setType('expense'));
+      document.getElementById('btn-type-inc').addEventListener('click', () => setType('income'));
+
+      function setType(type) {
+        currentType = type;
+        const expBtn = document.getElementById('btn-type-exp');
+        const incBtn = document.getElementById('btn-type-inc');
+        const cardGroup = document.getElementById('card-group');
+        const installmentGroup = document.getElementById('installment-group');
+
+        if (type === 'expense') {
+          expBtn.className = 'type-btn active-exp';
+          incBtn.className = 'type-btn';
+          cardGroup.style.display = 'flex';
+          installmentGroup.style.display = 'flex';
+        } else {
+          expBtn.className = 'type-btn';
+          incBtn.className = 'type-btn active-inc';
+          cardGroup.style.display = 'none';
+          installmentGroup.style.display = 'none';
+        }
+        renderCategoryOptions();
+      }
+
+      function renderCategoryOptions() {
+        const customKey = 'carey_custom_cats_' + currentType;
+        const customCats = JSON.parse(localStorage.getItem(customKey) || '[]');
+        const defaults = currentType === 'expense' ? defaultExpCats : defaultIncCats;
+        const allCats = [...new Set([...defaults, ...customCats])];
+
+        categorySelect.innerHTML = '';
+        allCats.forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat;
+          categorySelect.appendChild(opt);
+        });
+
+        const newOpt = document.createElement('option');
+        newOpt.value = '__NEW__';
+        newOpt.textContent = '➕ 新增自訂類別...';
+        categorySelect.appendChild(newOpt);
+      }
+
+      categorySelect.addEventListener('change', (e) => {
+        if (e.target.value === '__NEW__') {
+          const typeName = currentType === 'expense' ? '支出' : '收入';
+          const newCat = prompt(`請輸入要新增的「${typeName}」類別名稱：`);
+          if (newCat && newCat.trim()) {
+            const trimmed = newCat.trim();
+            const customKey = 'carey_custom_cats_' + currentType;
+            const customCats = JSON.parse(localStorage.getItem(customKey) || '[]');
+            if (!customCats.includes(trimmed)) {
+              customCats.push(trimmed);
+              localStorage.setItem(customKey, JSON.stringify(customCats));
+            }
+            renderCategoryOptions();
+            categorySelect.value = trimmed;
+          } else {
+            renderCategoryOptions();
+          }
+        }
+      });
+
+      // Firebase 登入狀態
+      try { await getRedirectResult(auth); } catch (err) {}
+
+      loginBtn.addEventListener('click', async () => {
+        userStatus.textContent = "登入中...";
+        try { await signInWithPopup(auth, provider); }
+        catch (popupErr) { await signInWithRedirect(auth, provider); }
+      });
+
+      logoutBtn.addEventListener('click', () => signOut(auth));
+
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (user) {
+          userStatus.innerHTML = `☁️ 雲端已同步：<b>${user.displayName || user.email}</b>`;
+          loginBtn.style.display = 'none';
+          logoutBtn.style.display = 'inline-block';
+          syncCloudRecords(user.uid);
+        } else {
+          userStatus.innerHTML = `📱 本機儲存模式 (可點選同步雲端)`;
+          loginBtn.style.display = 'inline-block';
+          logoutBtn.style.display = 'none';
+        }
+      });
+
+      // 新增紀錄邏輯（雙重存檔 + 自動修正顯示月份）
+      recordForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const title = document.getElementById('title').value.trim();
+        const amount = Number(document.getElementById('amount').value);
+        const category = document.getElementById('category').value;
+        const card = document.getElementById('card').value;
+        const installment = document.getElementById('installment').value;
+        const date = document.getElementById('date').value;
+
+        if (!title || !amount || !date) {
+          alert("請填寫完整的名稱、金額與日期！");
+          return;
+        }
+
+        const newRecord = {
+          id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          type: currentType,
+          title,
+          amount,
+          category,
+          card: currentType === 'expense' ? card : '現金/轉帳',
+          installment: currentType === 'expense' ? installment : '不分期 (1期)',
+          date,
+          createdAt: new Date().toISOString()
+        };
+
+        // 1. 寫入本地記憶庫
+        allRecords.unshift(newRecord);
+        saveLocal(allRecords);
+
+        // 2. 自動將月份選單切換到這筆資料的月份（關鍵點！防止因為被過濾而看不見）
+        const itemMonth = date.substring(0, 7);
+        monthPicker.value = itemMonth;
+
+        // 3. 重新渲染畫面與跳出成功提示
+        renderRecords();
+        showToast("🎉 成功新增一筆紀錄！");
+
+        // 清空輸入欄位
+        document.getElementById('title').value = '';
+        document.getElementById('amount').value = '';
+
+        // 4. 背景同步至 Firebase 雲端
+        if (currentUser) {
+          try {
+            await addDoc(collection(db, "records"), {
+              uid: currentUser.uid,
+              localId: newRecord.id,
+              type: newRecord.type,
+              title: newRecord.title,
+              amount: newRecord.amount,
+              category: newRecord.category,
+              card: newRecord.card,
+              installment: newRecord.installment,
+              date: newRecord.date,
+              createdAt: new Date()
+            });
+          } catch (err) {
+            console.warn("雲端同步暫時受阻，資料已完整存在手機本機：", err);
+          }
+        }
+      });
+
+      monthPicker.addEventListener('change', renderRecords);
+
+      // 匯出功能
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const selectedMonth = monthPicker.value;
+        const monthlyRecords = allRecords.filter(r => r.date && r.date.startsWith(selectedMonth));
+
+        if (monthlyRecords.length === 0) {
+          alert(`${selectedMonth} 沒有可匯出的資料喔！`);
+          return;
+        }
+
+        let csvContent = "\uFEFF日期,類型,項目名稱,金額,類別,付款方式,分期期數\n";
+        monthlyRecords.forEach(r => {
+          const typeText = r.type === 'income' ? '收入' : '支出';
+          const title = `"${(r.title || '').replace(/"/g, '""')}"`;
+          const cat = `"${(r.category || '').replace(/"/g, '""')}"`;
+          const card = `"${(r.card || '現金/轉帳').replace(/"/g, '""')}"`;
+          const inst = `"${(r.installment || '不分期 (1期)').replace(/"/g, '""')}"`;
+          csvContent += `${r.date},${typeText},${title},${r.amount},${cat},${card},${inst}\n`;
+        });
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CareyBook_${selectedMonth}_記帳明細.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      // 雲端資料同步機制
+      function syncCloudRecords(uid) {
+        const q = query(collection(db, "records"), where("uid", "==", uid));
+        onSnapshot(q, (snapshot) => {
+          const cloudItems = [];
+          snapshot.forEach((docSnap) => {
+            cloudItems.push({ id: docSnap.id, ...docSnap.data() });
+          });
           
-          📥 匯出 Excel
-        
-      
+          if (cloudItems.length > 0) {
+            // 智慧合併本機與雲端
+            const mergedMap = new Map();
+            allRecords.forEach(r => mergedMap.set(r.id, r));
+            cloudItems.forEach(r => mergedMap.set(r.id, r));
+            
+            allRecords = Array.from(mergedMap.values());
+            saveLocal(allRecords);
+            renderRecords();
+          }
+        }, (err) => console.warn(err));
+      }
 
-      
-        
-          本月淨結餘
-          $0
-        
-        
-          本月總收入
-          $0
-        
-        
-          本月總支出
-          $0
-        
-      
+      function renderRecords() {
+        const selectedMonth = monthPicker.value;
+        recordsList.innerHTML = '';
 
-      
-        
-          載入中...
+        // 日期降序排序
+        allRecords.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+        let totalInc = 0;
+        let totalExp = 0;
+
+        const monthlyRecords = allRecords.filter(r => r.date && r.date.startsWith(selectedMonth));
+
+        monthlyRecords.forEach(r => {
+          const type = r.type || 'expense';
+          if (type === 'income') totalInc += r.amount;
+          else totalExp += r.amount;
+        });
+
+        document.getElementById('total-inc').textContent = '$' + totalInc.toLocaleString();
+        document.getElementById('total-exp').textContent = '$' + totalExp.toLocaleString();
+        const balance = totalInc - totalExp;
+        const balEl = document.getElementById('total-bal');
+        balEl.textContent = (balance >= 0 ? '$' : '-$') + Math.abs(balance).toLocaleString();
+        balEl.style.color = balance >= 0 ? '#16a34a' : '#dc2626';
+
+        if (monthlyRecords.length === 0) {
+          recordsList.innerHTML = `<li class="empty-state">${selectedMonth} 尚無記帳紀錄</li>`;
+          return;
+        }
+
+        monthlyRecords.forEach(item => {
+          const isInc = item.type === 'income';
+          const cardText = item.card || '現金/轉帳';
+          const instText = item.installment || '不分期 (1期)';
+          const showCard = cardText !== '現金/轉帳';
+          const showInst = instText !== '不分期 (1期)';
+
+          const li = document.createElement('li');
+          li.className = "record-card";
+          li.innerHTML = `
+            <div class="record-info">
+              <div class="record-title">
+                ${item.title}
+                <span class="tag">${item.category}</span>
+                ${showCard ? `<span class="card-tag">💳 ${cardText}</span>` : ''}
+                ${showInst ? `<span class="installment-tag">🔄 ${instText}</span>` : ''}
+              </div>
+              <div class="record-meta">${item.date}</div>
+            </div>
+            <div style="display:flex; align-items:center;">
+              <span class="record-amount ${isInc ? 'inc' : 'exp'}">${isInc ? '+' : '-'}$${item.amount}</span>
+              <button onclick="deleteRecord('${item.id}')" class="btn-del" title="刪除">✕</button>
+            </div>
+          `;
+          recordsList.appendChild(li);
+        });
+      }
+
+      // 全域刪除函數
+      window.deleteRecord = async (id) => {
+        if (confirm("確定要刪除這筆紀錄嗎？")) {
+          allRecords = allRecords.filter(item => item.id !== id);
+          saveLocal(allRecords);
+          renderRecords();
+          showToast("🗑️ 紀錄已成功刪除");
+
+          if (currentUser && !id.startsWith('item_')) {
+            try { await deleteDoc(doc(db, "records", id)); } catch(e){}
+          }
+        }
+      };
+    });
+  </script>
+</head>
+<body>
+  <div id="toast" class="toast">🎉 成功新增一筆紀錄！</div>
+
+  <div class="dashboard">
+    <!-- 左欄：表單 -->
+    <div class="card">
+      <div class="header">
+        <h1>Carey Book 記帳本</h1>
+        <div id="user-status" class="user-badge">載入狀態中...</div>
+        <div>
+          <button id="login-btn" class="btn-auth">🔑 使用 Google 帳號同步</button>
+          <button id="logout-btn" class="btn-logout">登出帳號</button>
+        </div>
+      </div>
+
+      <form id="record-form" class="form-box">
+        <div class="type-toggle">
+          <button type="button" id="btn-type-exp" class="type-btn active-exp">💸 支出</button>
+          <button type="button" id="btn-type-inc" class="type-btn">💰 收入</button>
+        </div>
+
+        <div class="input-group">
+          <label>消費 / 收入項目</label>
+          <input type="text" id="title" required placeholder="例如：午餐、發薪水">
+        </div>
+
+        <div class="grid-2">
+          <div class="input-group">
+            <label>金額</label>
+            <input type="number" id="amount" required placeholder="100">
+          </div>
+          <div class="input-group">
+            <label>記帳類別</label>
+            <select id="category"></select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="input-group" id="card-group">
+            <label>信用卡 / 付款方式</label>
+            <select id="card">
+              <option value="現金/轉帳">💵 現金 / 轉帳</option>
+              <option value="國泰世華瑞">💳 國泰世華瑞</option>
+              <option value="元大銀行瑞">💳 元大銀行瑞</option>
+              <option value="中國信託瑞">💳 中國信託瑞</option>
+              <option value="台北富邦瑞">💳 台北富邦瑞</option>
+              <option value="玉山銀行瑞">💳 玉山銀行瑞</option>
+              <option value="台新銀行瑞">💳 台新銀行瑞</option>
+              <option value="星展銀行瑞">💳 星展銀行瑞</option>
+              <option value="中國信託杰">💳 中國信託杰</option>
+              <option value="台北富邦杰">💳 台北富邦杰</option>
+            </select>
+          </div>
+          <div class="input-group" id="installment-group">
+            <label>刷卡分期期數</label>
+            <select id="installment">
+              <option value="不分期 (1期)">不分期 (1期)</option>
+              <option value="3期">3 期</option>
+              <option value="4期">4 期</option>
+              <option value="6期">6 期</option>
+              <option value="12期">12 期</option>
+              <option value="24期">24 期</option>
+              <option value="36期">36 期</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>日期</label>
+          <input type="date" id="date" required>
+        </div>
+
+        <button type="submit" class="btn-submit">➕ 新增一筆紀錄</button>
+      </form>
+    </div>
+
+    <!-- 右欄：明細總覽 -->
+    <div class="card">
+      <div class="month-header">
+        <div class="month-title">📅 本月紀錄總覽</div>
+        <div class="header-actions">
+          <input type="month" id="month-picker" class="month-picker-input">
+          <button type="button" id="btn-export" class="btn-export">📥 匯出 Excel</button>
+        </div>
+      </div>
+
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="label">本月淨結餘</div>
+          <div id="total-bal" class="val">$0</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">本月總收入</div>
+          <div id="total-inc" class="val income">$0</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">本月總支出</div>
+          <div id="total-exp" class="val expense">$0</div>
+        </div>
+      </div>
+
+      <div class="records-box">
+        <ul id="records-list" class="record-list">
+          <li class="empty-state">載入中...</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
