@@ -44,9 +44,12 @@
     .btn-submit { background: #4f46e5; color: white; font-weight: 800; padding: 11px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; margin-top: 4px; }
 
     /* Monthly Sidebar Section */
-    .month-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #f1f5f9; background: #fafafa; }
+    .month-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #f1f5f9; background: #fafafa; flex-wrap: wrap; gap: 8px; }
     .month-title { font-size: 15px; font-weight: 800; color: #1e293b; }
-    .month-picker-input { padding: 5px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; font-weight: bold; color: #4f46e5; outline: none; background: #fff; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+    .month-picker-input { padding: 5px 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 12px; font-weight: bold; color: #4f46e5; outline: none; background: #fff; }
+    .btn-export { background: #16a34a; color: white; font-weight: 700; padding: 6px 12px; border-radius: 8px; border: none; font-size: 12px; cursor: pointer; transition: 0.2s; }
+    .btn-export:hover { background: #15803d; }
 
     .records-box { padding: 16px 20px; }
     .record-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
@@ -88,6 +91,10 @@
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
+    // 預設分類
+    const defaultExpCats = ["飲食", "交通", "娛樂", "購物", "個人", "醫療", "家居", "家庭", "生活", "學習", "其他"];
+    const defaultIncCats = ["薪資", "獎金", "投資", "副業", "紅包", "其他"];
+
     let currentUser = null;
     let unsubscribe = null;
     let currentType = 'expense';
@@ -100,14 +107,18 @@
       const recordForm = document.getElementById('record-form');
       const recordsList = document.getElementById('records-list');
       const monthPicker = document.getElementById('month-picker');
+      const categorySelect = document.getElementById('category');
 
-      // 預設月份為當前年月 (YYYY-MM)
+      // 預設月份 (YYYY-MM)
       const now = new Date();
       const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       monthPicker.value = currentMonthStr;
       document.getElementById('date').valueAsDate = now;
 
-      // 切換 支出/收入
+      // 渲染分類選單
+      renderCategoryOptions();
+
+      // 切換 支出 / 收入
       document.getElementById('btn-type-exp').addEventListener('click', () => setType('expense'));
       document.getElementById('btn-type-inc').addEventListener('click', () => setType('income'));
 
@@ -129,7 +140,51 @@
           cardGroup.style.display = 'none';
           installmentGroup.style.display = 'none';
         }
+        renderCategoryOptions();
       }
+
+      // 取得與渲染類別選單 (包含自建類別)
+      function renderCategoryOptions() {
+        const customKey = 'carey_custom_cats_' + currentType;
+        const customCats = JSON.parse(localStorage.getItem(customKey) || '[]');
+        const defaults = currentType === 'expense' ? defaultExpCats : defaultIncCats;
+        const allCats = [...new Set([...defaults, ...customCats])];
+
+        categorySelect.innerHTML = '';
+        allCats.forEach(cat => {
+          const opt = document.createElement('option');
+          opt.value = cat;
+          opt.textContent = cat;
+          categorySelect.appendChild(opt);
+        });
+
+        // 加上新增選項
+        const newOpt = document.createElement('option');
+        newOpt.value = '__NEW__';
+        newOpt.textContent = '➕ 新增自訂類別...';
+        categorySelect.appendChild(newOpt);
+      }
+
+      // 監聽類別選單變更 (處理新增自訂類別)
+      categorySelect.addEventListener('change', (e) => {
+        if (e.target.value === '__NEW__') {
+          const typeName = currentType === 'expense' ? '支出' : '收入';
+          const newCat = prompt(`請輸入要新增的「${typeName}」類別名稱：`);
+          if (newCat && newCat.trim()) {
+            const trimmed = newCat.trim();
+            const customKey = 'carey_custom_cats_' + currentType;
+            const customCats = JSON.parse(localStorage.getItem(customKey) || '[]');
+            if (!customCats.includes(trimmed)) {
+              customCats.push(trimmed);
+              localStorage.setItem(customKey, JSON.stringify(customCats));
+            }
+            renderCategoryOptions();
+            categorySelect.value = trimmed;
+          } else {
+            renderCategoryOptions();
+          }
+        }
+      });
 
       // 檢查轉址結果
       try {
@@ -206,8 +261,42 @@
         }
       });
 
-      // 當月篩選切換
+      // 月份切換事件
       monthPicker.addEventListener('change', renderRecords);
+
+      // 匯出 Excel (CSV)
+      document.getElementById('btn-export').addEventListener('click', () => {
+        const selectedMonth = monthPicker.value;
+        const monthlyRecords = rawRecords.filter(r => r.date && r.date.startsWith(selectedMonth));
+
+        if (monthlyRecords.length === 0) {
+          alert(`${selectedMonth} 沒有可以匯出的記帳資料喔！`);
+          return;
+        }
+
+        // CSV Header 與 BOM (防 Excel 亂碼)
+        let csvContent = "\uFEFF日期,類型,消費/收入項目,金額,記帳類別,付款方式/信用卡,刷卡分期期數\n";
+
+        monthlyRecords.forEach(r => {
+          const typeText = r.type === 'income' ? '收入' : '支出';
+          const title = `"${(r.title || '').replace(/"/g, '""')}"`;
+          const cat = `"${(r.category || '').replace(/"/g, '""')}"`;
+          const card = `"${(r.card || '現金/轉帳').replace(/"/g, '""')}"`;
+          const inst = `"${(r.installment || '不分期 (1期)').replace(/"/g, '""')}"`;
+          csvContent += `${r.date},${typeText},${title},${r.amount},${cat},${card},${inst}\n`;
+        });
+
+        // 觸發下載
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `CareyBook_記帳紀錄_${selectedMonth}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
 
       function loadRecords(uid) {
         const q = query(collection(db, "records"), where("uid", "==", uid));
@@ -225,13 +314,12 @@
       }
 
       function renderRecords() {
-        const selectedMonth = monthPicker.value; // YYYY-MM
+        const selectedMonth = monthPicker.value;
         recordsList.innerHTML = '';
 
         let totalInc = 0;
         let totalExp = 0;
 
-        // 篩選出選取月份的資料
         const monthlyRecords = rawRecords.filter(r => r.date && r.date.startsWith(selectedMonth));
 
         monthlyRecords.forEach(r => {
@@ -325,19 +413,7 @@
           </div>
           <div class="input-group">
             <label>記帳類別</label>
-            <select id="category">
-              <option value="飲食">飲食</option>
-              <option value="交通">交通</option>
-              <option value="娛樂">娛樂</option>
-              <option value="購物">購物</option>
-              <option value="個人">個人</option>
-              <option value="醫療">醫療</option>
-              <option value="家居">家居</option>
-              <option value="家庭">家庭</option>
-              <option value="生活">生活</option>
-              <option value="學習">學習</option>
-              <option value="其他">其他</option>
-            </select>
+            <select id="category"></select>
           </div>
         </div>
 
@@ -384,7 +460,10 @@
     <div class="card">
       <div class="month-header">
         <div class="month-title">📅 本月紀錄總覽</div>
-        <input type="month" id="month-picker" class="month-picker-input">
+        <div class="header-actions">
+          <input type="month" id="month-picker" class="month-picker-input">
+          <button type="button" id="btn-export" class="btn-export">📥 匯出 Excel</button>
+        </div>
       </div>
 
       <!-- Summary Bar for Selected Month -->
