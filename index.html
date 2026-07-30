@@ -111,12 +111,13 @@
     let currentUser = null;
     let currentType = 'expense';
     let allRecords = [];
+    let unsubscribe = null;
 
     function loadLocal() {
-      try { return JSON.parse(localStorage.getItem('carey_book_db_v6') || '[]'); } catch(e) { return []; }
+      try { return JSON.parse(localStorage.getItem('carey_book_db_v7') || '[]'); } catch(e) { return []; }
     }
     function saveLocal(data) {
-      try { localStorage.setItem('carey_book_db_v6', JSON.stringify(data)); } catch(e) {}
+      try { localStorage.setItem('carey_book_db_v7', JSON.stringify(data)); } catch(e) {}
     }
 
     function showToast(msg) {
@@ -235,14 +236,19 @@
           loginBtn.style.display = 'none';
           logoutBtn.style.display = 'inline-block';
           
+          await uploadUnsyncedLocalRecords(user.uid);
           syncCloudRecords(user.uid);
         } else {
           userStatus.innerHTML = `📱 本機儲存模式 (點選可同步雲端)`;
           loginBtn.style.display = 'inline-block';
           logoutBtn.style.display = 'none';
+          if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+          allRecords = loadLocal();
+          renderRecords();
         }
       });
 
+      // 精準防重複的新增邏輯
       recordForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -255,8 +261,7 @@
 
         if (!title || !amount || !date) return;
 
-        const newRecord = {
-          id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+        const recordData = {
           type: currentType,
           title,
           amount,
@@ -267,33 +272,34 @@
           createdAt: new Date().toISOString()
         };
 
-        allRecords.unshift(newRecord);
-        saveLocal(allRecords);
-
         monthPicker.value = date.substring(0, 7);
-        renderRecords();
-        showToast("🎉 成功新增一筆紀錄！");
-
-        document.getElementById('title').value = '';
-        document.getElementById('amount').value = '';
 
         if (currentUser) {
+          // 1. 已登入：寫入 Firestore，Firebase 的 onSnapshot 會自動進行本地極速渲染與同步，避免二重寫入！
           try {
             await addDoc(collection(db, "records"), {
               uid: currentUser.uid,
-              type: newRecord.type,
-              title: newRecord.title,
-              amount: newRecord.amount,
-              category: newRecord.category,
-              card: newRecord.card,
-              installment: newRecord.installment,
-              date: newRecord.date,
+              ...recordData,
               createdAt: new Date()
             });
+            showToast("🎉 成功新增一筆紀錄！");
           } catch (err) {
             showError("同步至雲端失敗：" + err.message);
           }
+        } else {
+          // 2. 未登入：僅存於本地
+          const newRecord = {
+            id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+            ...recordData
+          };
+          allRecords.unshift(newRecord);
+          saveLocal(allRecords);
+          renderRecords();
+          showToast("🎉 成功新增一筆紀錄 (本機)！");
         }
+
+        document.getElementById('title').value = '';
+        document.getElementById('amount').value = '';
       });
 
       monthPicker.addEventListener('change', renderRecords);
@@ -328,21 +334,41 @@
         URL.revokeObjectURL(url);
       });
 
+      async function uploadUnsyncedLocalRecords(uid) {
+        const localItems = loadLocal();
+        const unsynced = localItems.filter(item => item.id && item.id.startsWith('item_'));
+
+        if (unsynced.length > 0) {
+          for (let item of unsynced) {
+            try {
+              await addDoc(collection(db, "records"), {
+                uid: uid,
+                type: item.type,
+                title: item.title,
+                amount: item.amount,
+                category: item.category,
+                card: item.card,
+                installment: item.installment,
+                date: item.date,
+                createdAt: new Date()
+              });
+            } catch (e) {}
+          }
+          const remaining = localItems.filter(item => !item.id.startsWith('item_'));
+          saveLocal(remaining);
+        }
+      }
+
       function syncCloudRecords(uid) {
+        if (unsubscribe) unsubscribe();
         const q = query(collection(db, "records"), where("uid", "==", uid));
-        onSnapshot(q, (snapshot) => {
+        unsubscribe = onSnapshot(q, (snapshot) => {
           const cloudItems = [];
           snapshot.forEach((docSnap) => {
             cloudItems.push({ id: docSnap.id, ...docSnap.data() });
           });
 
-          const map = new Map();
-          cloudItems.forEach(r => map.set(r.id, r));
-          allRecords.forEach(r => {
-            if (r.id && r.id.startsWith('item_')) map.set(r.id, r);
-          });
-
-          allRecords = Array.from(map.values());
+          allRecords = cloudItems;
           saveLocal(allRecords);
           renderRecords();
         }, (err) => {
@@ -385,7 +411,6 @@
           const instText = item.installment || '不分期 (1期)';
           const showInst = instText !== '不分期 (1期)';
 
-          // 判斷付款方式圖示
           let payIcon = '💳';
           if (cardText.includes('現金') || cardText.includes('轉帳')) {
             payIcon = '💵';
