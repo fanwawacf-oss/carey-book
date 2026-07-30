@@ -1,4 +1,4 @@
-    <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
@@ -15,24 +15,21 @@
 
     .card { background: #ffffff; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); overflow: hidden; border: 1px solid #e2e8f0; position: relative; }
     
-    /* Header */
     .header { background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: white; padding: 20px; text-align: center; }
     .header h1 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
-    .user-badge { font-size: 12px; color: #c7d2fe; background: rgba(255,255,255,0.15); padding: 3px 10px; border-radius: 20px; display: inline-block; margin-bottom: 10px; }
+    .user-badge { font-size: 12px; color: #c7d2fe; background: rgba(255,255,255,0.15); padding: 4px 12px; border-radius: 20px; display: inline-block; margin-bottom: 10px; word-break: break-all; }
     .btn-auth { background: #ffffff; color: #4f46e5; font-weight: 700; padding: 8px 18px; border-radius: 50px; border: none; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
     .btn-logout { background: rgba(255,255,255,0.2); color: white; padding: 5px 12px; border-radius: 20px; border: none; font-size: 11px; cursor: pointer; display: none; }
 
-    /* Toast 提示條 */
     .toast { display: none; position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #22c55e; color: white; padding: 10px 20px; border-radius: 50px; font-size: 14px; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 9999; }
+    .error-banner { display: none; background: #fee2e2; border: 1px solid #f87171; color: #991b1b; padding: 12px; font-size: 13px; font-weight: bold; text-align: center; border-radius: 10px; margin: 12px; word-break: break-all; }
 
-    /* Summary Bar */
     .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #eef2ff; border-bottom: 1px solid #e0e7ff; padding: 14px 8px; text-align: center; }
     .summary-item .label { font-size: 10px; color: #6366f1; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 2px; }
     .summary-item .val { font-size: 16px; font-weight: 800; color: #1e1b4b; }
     .summary-item .val.income { color: #16a34a; }
     .summary-item .val.expense { color: #dc2626; }
 
-    /* Form */
     .form-box { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
     .type-toggle { display: flex; background: #f1f5f9; padding: 3px; border-radius: 10px; }
     .type-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; background: transparent; color: #64748b; }
@@ -46,7 +43,6 @@
 
     .btn-submit { background: #4f46e5; color: white; font-weight: 800; padding: 12px; border-radius: 8px; border: none; font-size: 15px; cursor: pointer; margin-top: 4px; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2); }
 
-    /* Monthly Sidebar Section */
     .month-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #f1f5f9; background: #fafafa; flex-wrap: wrap; gap: 8px; }
     .month-title { font-size: 15px; font-weight: 800; color: #1e293b; }
     .header-actions { display: flex; gap: 8px; align-items: center; }
@@ -59,8 +55,8 @@
     .record-info { display: flex; flex-direction: column; gap: 3px; }
     .record-title { font-weight: 700; font-size: 14px; color: #0f172a; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #e2e8f0; color: #475569; }
-    .card-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #e0e7ff; color: #4338ca; }
-    .installment-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #b45309; }
+    .card-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #e0e7ff; color: #4338ca; border: 1px solid #c7d2fe; }
+    .installment-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
     .record-meta { font-size: 11px; color: #94a3b8; }
     .record-amount { font-weight: 800; font-size: 15px; }
     .record-amount.exp { color: #dc2626; }
@@ -70,6 +66,23 @@
 
     .empty-state { text-align: center; color: #94a3b8; font-size: 14px; padding: 30px 10px; }
   </style>
+
+  <script>
+    window.onerror = function(msg, url, line) {
+      var el = document.getElementById('error-banner');
+      if (el) {
+        el.style.display = 'block';
+        el.innerHTML = '🚨 載入錯誤：' + msg + ' (第 ' + line + ' 行)';
+      }
+    };
+    window.onunhandledrejection = function(e) {
+      var el = document.getElementById('error-banner');
+      if (el) {
+        el.style.display = 'block';
+        el.innerHTML = '🚨 異步執行失敗：' + (e.reason ? (e.reason.message || e.reason) : '未知錯誤');
+      }
+    };
+  </script>
 
   <!-- Firebase SDK -->
   <script type="module">
@@ -99,24 +112,26 @@
     let currentType = 'expense';
     let allRecords = [];
 
-    // 快取存取函數
     function loadLocal() {
-      try {
-        return JSON.parse(localStorage.getItem('carey_book_db_v2') || '[]');
-      } catch(e) { return []; }
+      try { return JSON.parse(localStorage.getItem('carey_book_db_v6') || '[]'); } catch(e) { return []; }
     }
     function saveLocal(data) {
-      try {
-        localStorage.setItem('carey_book_db_v2', JSON.stringify(data));
-      } catch(e) {}
+      try { localStorage.setItem('carey_book_db_v6', JSON.stringify(data)); } catch(e) {}
     }
 
-    // 提示通知
     function showToast(msg) {
       const toast = document.getElementById('toast');
+      if (!toast) return;
       toast.textContent = msg;
       toast.style.display = 'block';
       setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    function showError(errText) {
+      const banner = document.getElementById('error-banner');
+      if (!banner) return;
+      banner.textContent = "🚨 雲端狀態： " + errText;
+      banner.style.display = 'block';
     }
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -128,18 +143,15 @@
       const monthPicker = document.getElementById('month-picker');
       const categorySelect = document.getElementById('category');
 
-      // 初始化當前年月
       const now = new Date();
       const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       monthPicker.value = currentMonthStr;
       document.getElementById('date').valueAsDate = now;
 
-      // 載入本地儲存資料 (保證畫面秒出)
       allRecords = loadLocal();
       renderRecords();
       renderCategoryOptions();
 
-      // 切換 支出 / 收入
       document.getElementById('btn-type-exp').addEventListener('click', () => setType('expense'));
       document.getElementById('btn-type-inc').addEventListener('click', () => setType('income'));
 
@@ -166,7 +178,8 @@
 
       function renderCategoryOptions() {
         const customKey = 'carey_custom_cats_' + currentType;
-        const customCats = JSON.parse(localStorage.getItem(customKey) || '[]');
+        let customCats = [];
+        try { customCats = JSON.parse(localStorage.getItem(customKey) || '[]'); } catch(e){}
         const defaults = currentType === 'expense' ? defaultExpCats : defaultIncCats;
         const allCats = [...new Set([...defaults, ...customCats])];
 
@@ -191,7 +204,8 @@
           if (newCat && newCat.trim()) {
             const trimmed = newCat.trim();
             const customKey = 'carey_custom_cats_' + currentType;
-            const customCats = JSON.parse(localStorage.getItem(customKey) || '[]');
+            let customCats = [];
+            try { customCats = JSON.parse(localStorage.getItem(customKey) || '[]'); } catch(e){}
             if (!customCats.includes(trimmed)) {
               customCats.push(trimmed);
               localStorage.setItem(customKey, JSON.stringify(customCats));
@@ -204,32 +218,31 @@
         }
       });
 
-      // Firebase 登入狀態
       try { await getRedirectResult(auth); } catch (err) {}
 
       loginBtn.addEventListener('click', async () => {
-        userStatus.textContent = "登入中...";
+        userStatus.textContent = "開啟 Google 登入中...";
         try { await signInWithPopup(auth, provider); }
         catch (popupErr) { await signInWithRedirect(auth, provider); }
       });
 
       logoutBtn.addEventListener('click', () => signOut(auth));
 
-      onAuthStateChanged(auth, (user) => {
+      onAuthStateChanged(auth, async (user) => {
         currentUser = user;
         if (user) {
-          userStatus.innerHTML = `☁️ 雲端已同步：<b>${user.displayName || user.email}</b>`;
+          userStatus.innerHTML = `☁️ 已登入：<b>${user.email}</b>`;
           loginBtn.style.display = 'none';
           logoutBtn.style.display = 'inline-block';
+          
           syncCloudRecords(user.uid);
         } else {
-          userStatus.innerHTML = `📱 本機儲存模式 (可點選同步雲端)`;
+          userStatus.innerHTML = `📱 本機儲存模式 (點選可同步雲端)`;
           loginBtn.style.display = 'inline-block';
           logoutBtn.style.display = 'none';
         }
       });
 
-      // 新增紀錄邏輯（雙重存檔 + 自動修正顯示月份）
       recordForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -240,10 +253,7 @@
         const installment = document.getElementById('installment').value;
         const date = document.getElementById('date').value;
 
-        if (!title || !amount || !date) {
-          alert("請填寫完整的名稱、金額與日期！");
-          return;
-        }
+        if (!title || !amount || !date) return;
 
         const newRecord = {
           id: 'item_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
@@ -257,28 +267,20 @@
           createdAt: new Date().toISOString()
         };
 
-        // 1. 寫入本地記憶庫
         allRecords.unshift(newRecord);
         saveLocal(allRecords);
 
-        // 2. 自動將月份選單切換到這筆資料的月份（關鍵點！防止因為被過濾而看不見）
-        const itemMonth = date.substring(0, 7);
-        monthPicker.value = itemMonth;
-
-        // 3. 重新渲染畫面與跳出成功提示
+        monthPicker.value = date.substring(0, 7);
         renderRecords();
         showToast("🎉 成功新增一筆紀錄！");
 
-        // 清空輸入欄位
         document.getElementById('title').value = '';
         document.getElementById('amount').value = '';
 
-        // 4. 背景同步至 Firebase 雲端
         if (currentUser) {
           try {
             await addDoc(collection(db, "records"), {
               uid: currentUser.uid,
-              localId: newRecord.id,
               type: newRecord.type,
               title: newRecord.title,
               amount: newRecord.amount,
@@ -289,20 +291,19 @@
               createdAt: new Date()
             });
           } catch (err) {
-            console.warn("雲端同步暫時受阻，資料已完整存在手機本機：", err);
+            showError("同步至雲端失敗：" + err.message);
           }
         }
       });
 
       monthPicker.addEventListener('change', renderRecords);
 
-      // 匯出功能
       document.getElementById('btn-export').addEventListener('click', () => {
         const selectedMonth = monthPicker.value;
         const monthlyRecords = allRecords.filter(r => r.date && r.date.startsWith(selectedMonth));
 
         if (monthlyRecords.length === 0) {
-          alert(`${selectedMonth} 沒有可匯出的資料喔！`);
+          alert(`${selectedMonth} 沒有可以匯出的資料！`);
           return;
         }
 
@@ -327,7 +328,6 @@
         URL.revokeObjectURL(url);
       });
 
-      // 雲端資料同步機制
       function syncCloudRecords(uid) {
         const q = query(collection(db, "records"), where("uid", "==", uid));
         onSnapshot(q, (snapshot) => {
@@ -335,25 +335,25 @@
           snapshot.forEach((docSnap) => {
             cloudItems.push({ id: docSnap.id, ...docSnap.data() });
           });
-          
-          if (cloudItems.length > 0) {
-            // 智慧合併本機與雲端
-            const mergedMap = new Map();
-            allRecords.forEach(r => mergedMap.set(r.id, r));
-            cloudItems.forEach(r => mergedMap.set(r.id, r));
-            
-            allRecords = Array.from(mergedMap.values());
-            saveLocal(allRecords);
-            renderRecords();
-          }
-        }, (err) => console.warn(err));
+
+          const map = new Map();
+          cloudItems.forEach(r => map.set(r.id, r));
+          allRecords.forEach(r => {
+            if (r.id && r.id.startsWith('item_')) map.set(r.id, r);
+          });
+
+          allRecords = Array.from(map.values());
+          saveLocal(allRecords);
+          renderRecords();
+        }, (err) => {
+          showError("雲端讀取失敗：" + err.message);
+        });
       }
 
       function renderRecords() {
         const selectedMonth = monthPicker.value;
         recordsList.innerHTML = '';
 
-        // 日期降序排序
         allRecords.sort((a, b) => new Date(b.date) - new Date(a.date));
 
         let totalInc = 0;
@@ -383,8 +383,13 @@
           const isInc = item.type === 'income';
           const cardText = item.card || '現金/轉帳';
           const instText = item.installment || '不分期 (1期)';
-          const showCard = cardText !== '現金/轉帳';
           const showInst = instText !== '不分期 (1期)';
+
+          // 判斷付款方式圖示
+          let payIcon = '💳';
+          if (cardText.includes('現金') || cardText.includes('轉帳')) {
+            payIcon = '💵';
+          }
 
           const li = document.createElement('li');
           li.className = "record-card";
@@ -393,7 +398,7 @@
               <div class="record-title">
                 ${item.title}
                 <span class="tag">${item.category}</span>
-                ${showCard ? `<span class="card-tag">💳 ${cardText}</span>` : ''}
+                <span class="card-tag">${payIcon} ${cardText}</span>
                 ${showInst ? `<span class="installment-tag">🔄 ${instText}</span>` : ''}
               </div>
               <div class="record-meta">${item.date}</div>
@@ -407,13 +412,12 @@
         });
       }
 
-      // 全域刪除函數
       window.deleteRecord = async (id) => {
         if (confirm("確定要刪除這筆紀錄嗎？")) {
           allRecords = allRecords.filter(item => item.id !== id);
           saveLocal(allRecords);
           renderRecords();
-          showToast("🗑️ 紀錄已成功刪除");
+          showToast("🗑️ 紀錄已刪除");
 
           if (currentUser && !id.startsWith('item_')) {
             try { await deleteDoc(doc(db, "records", id)); } catch(e){}
@@ -427,16 +431,17 @@
   <div id="toast" class="toast">🎉 成功新增一筆紀錄！</div>
 
   <div class="dashboard">
-    <!-- 左欄：表單 -->
     <div class="card">
       <div class="header">
         <h1>Carey Book 記帳本</h1>
-        <div id="user-status" class="user-badge">載入狀態中...</div>
+        <div id="user-status" class="user-badge">載入中...</div>
         <div>
           <button id="login-btn" class="btn-auth">🔑 使用 Google 帳號同步</button>
           <button id="logout-btn" class="btn-logout">登出帳號</button>
         </div>
       </div>
+
+      <div id="error-banner" class="error-banner"></div>
 
       <form id="record-form" class="form-box">
         <div class="type-toggle">
@@ -499,7 +504,6 @@
       </form>
     </div>
 
-    <!-- 右欄：明細總覽 -->
     <div class="card">
       <div class="month-header">
         <div class="month-title">📅 本月紀錄總覽</div>
