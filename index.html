@@ -5,60 +5,66 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Carey Book 雲端記帳本</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
-    body { background-color: #f8fafc; color: #334155; padding: 12px; min-height: 100vh; display: flex; justify-content: center; }
-    .app-card { width: 100%; max-width: 440px; background: #ffffff; border-radius: 20px; box-shadow: 0 10px 30px rgba(79, 70, 229, 0.12); overflow: hidden; margin-bottom: 20px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: #f1f5f9; color: #334155; padding: 16px; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
+    
+    .dashboard { width: 100%; max-width: 960px; display: grid; grid-template-columns: 1fr; gap: 20px; margin-top: 10px; }
+    @media (min-width: 768px) {
+      .dashboard { grid-template-columns: 380px 1fr; }
+    }
+
+    .card { background: #ffffff; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.06); overflow: hidden; border: 1px solid #e2e8f0; }
     
     /* Header */
-    .header { background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color: white; padding: 24px 20px; text-align: center; position: relative; }
-    .header h1 { font-size: 22px; font-weight: 800; tracking-wide: 1px; margin-bottom: 6px; }
-    .user-badge { font-size: 13px; color: #e0e7ff; background: rgba(255,255,255,0.15); padding: 4px 12px; border-radius: 20px; display: inline-block; margin-bottom: 12px; }
-    .btn-auth { background: #ffffff; color: #4f46e5; font-weight: 700; padding: 10px 22px; border-radius: 50px; border: none; font-size: 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15); transition: all 0.2s; }
-    .btn-auth:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(0,0,0,0.2); }
-    .btn-logout { background: rgba(255,255,255,0.2); color: white; padding: 6px 14px; border-radius: 20px; border: none; font-size: 12px; cursor: pointer; display: none; }
+    .header { background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); color: white; padding: 20px; text-align: center; }
+    .header h1 { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .user-badge { font-size: 12px; color: #c7d2fe; background: rgba(255,255,255,0.15); padding: 3px 10px; border-radius: 20px; display: inline-block; margin-bottom: 10px; }
+    .btn-auth { background: #ffffff; color: #4f46e5; font-weight: 700; padding: 8px 18px; border-radius: 50px; border: none; font-size: 13px; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .btn-logout { background: rgba(255,255,255,0.2); color: white; padding: 5px 12px; border-radius: 20px; border: none; font-size: 11px; cursor: pointer; display: none; }
 
     /* Summary Bar */
-    .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #eef2ff; border-bottom: 1px solid #e0e7ff; padding: 16px 10px; text-align: center; }
-    .summary-item .label { font-size: 11px; color: #6366f1; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
-    .summary-item .val { font-size: 18px; font-weight: 800; color: #1e1b4b; }
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; background: #eef2ff; border-bottom: 1px solid #e0e7ff; padding: 14px 8px; text-align: center; }
+    .summary-item .label { font-size: 10px; color: #6366f1; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 2px; }
+    .summary-item .val { font-size: 16px; font-weight: 800; color: #1e1b4b; }
     .summary-item .val.income { color: #16a34a; }
     .summary-item .val.expense { color: #dc2626; }
 
-    /* Form Section */
-    .form-container { padding: 20px; border-bottom: 8px solid #f1f5f9; display: none; flex-direction: column; gap: 14px; }
-    .type-toggle { display: flex; background: #f1f5f9; pading: 4px; border-radius: 10px; padding: 3px; }
-    .type-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; background: transparent; color: #64748b; transition: 0.2s; }
+    /* Form */
+    .form-box { padding: 18px; display: none; flex-direction: column; gap: 12px; }
+    .type-toggle { display: flex; background: #f1f5f9; padding: 3px; border-radius: 10px; }
+    .type-btn { flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; background: transparent; color: #64748b; }
     .type-btn.active-exp { background: #ef4444; color: white; }
     .type-btn.active-inc { background: #22c55e; color: white; }
 
     .input-group { display: flex; flex-direction: column; gap: 4px; }
-    .input-group label { font-size: 12px; font-weight: 700; color: #64748b; }
-    .input-group input, .input-group select { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 14px; outline: none; background: #fff; }
-    .input-group input:focus, .input-group select:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+    .input-group label { font-size: 11px; font-weight: 700; color: #64748b; }
+    .input-group input, .input-group select { width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; outline: none; background: #fff; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-    .btn-submit { background: #4f46e5; color: white; font-weight: 800; padding: 12px; border-radius: 10px; border: none; font-size: 15px; cursor: pointer; margin-top: 4px; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2); }
+    .btn-submit { background: #4f46e5; color: white; font-weight: 800; padding: 11px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; margin-top: 4px; }
 
-    /* Records List */
-    .records-container { padding: 20px; }
-    .records-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .records-title { font-size: 15px; font-weight: 800; color: #1e293b; }
-    .filter-select { font-size: 12px; padding: 4px 8px; border-radius: 6px; border: 1px solid #cbd5e1; color: #475569; }
+    /* Monthly Sidebar Section */
+    .month-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid #f1f5f9; background: #fafafa; }
+    .month-title { font-size: 15px; font-weight: 800; color: #1e293b; }
+    .month-picker-input { padding: 5px 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px; font-weight: bold; color: #4f46e5; outline: none; background: #fff; }
 
+    .records-box { padding: 16px 20px; }
     .record-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-    .record-card { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
-    .record-info { display: flex; flex-direction: column; gap: 2px; }
-    .record-title { font-weight: 700; font-size: 14px; color: #0f172a; display: flex; align-items: center; gap: 6px; }
-    .category-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 6px; background: #f1f5f9; color: #475569; }
+    .record-card { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #ffffff; border-radius: 10px; border: 1px solid #e2e8f0; }
+    .record-info { display: flex; flex-direction: column; gap: 3px; }
+    .record-title { font-weight: 700; font-size: 14px; color: #0f172a; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #e2e8f0; color: #475569; }
+    .card-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #e0e7ff; color: #4338ca; }
+    .installment-tag { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #b45309; }
     .record-meta { font-size: 11px; color: #94a3b8; }
-    .record-amount { font-weight: 800; font-size: 16px; }
+    .record-amount { font-weight: 800; font-size: 15px; }
     .record-amount.exp { color: #dc2626; }
     .record-amount.inc { color: #16a34a; }
-    .btn-del { color: #94a3b8; background: none; border: none; font-size: 13px; cursor: pointer; padding: 4px; margin-left: 8px; }
+    .btn-del { color: #94a3b8; background: none; border: none; font-size: 13px; cursor: pointer; padding: 4px; margin-left: 6px; }
     .btn-del:hover { color: #ef4444; }
 
     .empty-state { text-align: center; color: #94a3b8; font-size: 14px; padding: 30px 10px; }
-    .error-alert { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 10px; border-radius: 10px; font-size: 12px; margin-top: 10px; }
+    .error-alert { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 8px; border-radius: 8px; font-size: 12px; margin-top: 8px; }
   </style>
 
   <!-- Firebase SDK -->
@@ -82,31 +88,9 @@
     const db = getFirestore(app);
     const provider = new GoogleAuthProvider();
 
-    // 分類選單資料
-    const categories = {
-      expense: [
-        { val: "🍕 餐飲飲食", label: "🍕 餐飲飲食" },
-        { val: "🚌 交通出行", label: "🚌 交通出行" },
-        { val: "🛒 購物消費", label: "🛒 購物消費" },
-        { val: "🎮 娛樂休閒", label: "🎮 娛樂休閒" },
-        { val: "🏠 居家生活", label: "🏠 居家生活" },
-        { val: "💡 帳單雜費", label: "💡 帳單雜費" },
-        { val: "💊 醫療保健", label: "💊 醫療保健" },
-        { val: "🎓 學習教育", label: "🎓 學習教育" },
-        { val: "✈️ 旅遊出行", label: "✈️ 旅遊出行" },
-        { val: "🎁 其它支出", label: "🎁 其它支出" }
-      ],
-      income: [
-        { val: "💼 薪資收入", label: "💼 薪資收入" },
-        { val: "💰 投資理財", label: "💰 投資理財" },
-        { val: "🧧 獎金紅包", label: "🧧 獎金紅包" },
-        { val: "🪙 其它收入", label: "🪙 其它收入" }
-      ]
-    };
-
     let currentUser = null;
     let unsubscribe = null;
-    let currentType = 'expense'; // 'expense' or 'income'
+    let currentType = 'expense';
     let rawRecords = [];
 
     window.addEventListener('DOMContentLoaded', async () => {
@@ -115,15 +99,15 @@
       const userStatus = document.getElementById('user-status');
       const recordForm = document.getElementById('record-form');
       const recordsList = document.getElementById('records-list');
-      const categorySelect = document.getElementById('category');
-      const filterSelect = document.getElementById('filter-select');
+      const monthPicker = document.getElementById('month-picker');
 
-      document.getElementById('date').valueAsDate = new Date();
+      // 預設月份為當前年月 (YYYY-MM)
+      const now = new Date();
+      const currentMonthStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      monthPicker.value = currentMonthStr;
+      document.getElementById('date').valueAsDate = now;
 
-      // 初始化分類選單
-      updateCategoryOptions();
-
-      // 支出 / 收入 切換按鈕
+      // 切換 支出/收入
       document.getElementById('btn-type-exp').addEventListener('click', () => setType('expense'));
       document.getElementById('btn-type-inc').addEventListener('click', () => setType('income'));
 
@@ -131,24 +115,20 @@
         currentType = type;
         const expBtn = document.getElementById('btn-type-exp');
         const incBtn = document.getElementById('btn-type-inc');
+        const cardGroup = document.getElementById('card-group');
+        const installmentGroup = document.getElementById('installment-group');
+
         if (type === 'expense') {
           expBtn.className = 'type-btn active-exp';
           incBtn.className = 'type-btn';
+          cardGroup.style.display = 'flex';
+          installmentGroup.style.display = 'flex';
         } else {
           expBtn.className = 'type-btn';
           incBtn.className = 'type-btn active-inc';
+          cardGroup.style.display = 'none';
+          installmentGroup.style.display = 'none';
         }
-        updateCategoryOptions();
-      }
-
-      function updateCategoryOptions() {
-        categorySelect.innerHTML = '';
-        categories[currentType].forEach(c => {
-          const opt = document.createElement('option');
-          opt.value = c.val;
-          opt.textContent = c.label;
-          categorySelect.appendChild(opt);
-        });
       }
 
       // 檢查轉址結果
@@ -160,7 +140,7 @@
 
       // 登入事件
       loginBtn.addEventListener('click', async () => {
-        userStatus.textContent = "開啟 Google 登入中...";
+        userStatus.textContent = "登入中...";
         try {
           await signInWithPopup(auth, provider);
         } catch (popupErr) {
@@ -194,7 +174,7 @@
         }
       });
 
-      // 表單提交
+      // 新增紀錄提交
       recordForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (!currentUser) return;
@@ -202,6 +182,8 @@
         const title = document.getElementById('title').value;
         const amount = Number(document.getElementById('amount').value);
         const category = document.getElementById('category').value;
+        const card = document.getElementById('card').value;
+        const installment = document.getElementById('installment').value;
         const date = document.getElementById('date').value;
 
         try {
@@ -211,6 +193,8 @@
             title,
             amount,
             category,
+            card: currentType === 'expense' ? card : '現金/轉帳',
+            installment: currentType === 'expense' ? installment : '不分期 (1期)',
             date,
             createdAt: new Date()
           });
@@ -222,10 +206,9 @@
         }
       });
 
-      // 篩選事件
-      filterSelect.addEventListener('change', renderRecords);
+      // 當月篩選切換
+      monthPicker.addEventListener('change', renderRecords);
 
-      // 載入資料
       function loadRecords(uid) {
         const q = query(collection(db, "records"), where("uid", "==", uid));
         unsubscribe = onSnapshot(q, (snapshot) => {
@@ -237,19 +220,21 @@
           rawRecords.sort((a, b) => new Date(b.date) - new Date(a.date));
           renderRecords();
         }, (error) => {
-          recordsList.innerHTML = `<li class="error-alert">讀取資料失敗：${error.message}</li>`;
+          recordsList.innerHTML = `<li class="error-alert">資料讀取失敗：${error.message}</li>`;
         });
       }
 
-      // 渲染畫面與統計
       function renderRecords() {
-        const filterVal = filterSelect.value;
+        const selectedMonth = monthPicker.value; // YYYY-MM
         recordsList.innerHTML = '';
 
         let totalInc = 0;
         let totalExp = 0;
 
-        rawRecords.forEach(r => {
+        // 篩選出選取月份的資料
+        const monthlyRecords = rawRecords.filter(r => r.date && r.date.startsWith(selectedMonth));
+
+        monthlyRecords.forEach(r => {
           const type = r.type || 'expense';
           if (type === 'income') totalInc += r.amount;
           else totalExp += r.amount;
@@ -262,29 +247,27 @@
         balEl.textContent = (balance >= 0 ? '$' : '-$') + Math.abs(balance).toLocaleString();
         balEl.style.color = balance >= 0 ? '#16a34a' : '#dc2626';
 
-        // 篩選列表
-        const filtered = rawRecords.filter(r => {
-          const type = r.type || 'expense';
-          if (filterVal === 'all') return true;
-          if (filterVal === 'expense') return type === 'expense';
-          if (filterVal === 'income') return type === 'income';
-          return true;
-        });
-
-        if (filtered.length === 0) {
-          recordsList.innerHTML = '<li class="empty-state">尚無相關的記帳明細</li>';
+        if (monthlyRecords.length === 0) {
+          recordsList.innerHTML = `<li class="empty-state">${selectedMonth} 尚無記帳紀錄</li>`;
           return;
         }
 
-        filtered.forEach(item => {
+        monthlyRecords.forEach(item => {
           const isInc = item.type === 'income';
+          const cardText = item.card || '現金/轉帳';
+          const instText = item.installment || '不分期 (1期)';
+          const showCard = cardText !== '現金/轉帳';
+          const showInst = instText !== '不分期 (1期)';
+
           const li = document.createElement('li');
           li.className = "record-card";
           li.innerHTML = `
             <div class="record-info">
               <div class="record-title">
                 ${item.title}
-                <span class="category-tag">${item.category}</span>
+                <span class="tag">${item.category}</span>
+                ${showCard ? `<span class="card-tag">💳 ${cardText}</span>` : ''}
+                ${showInst ? `<span class="installment-tag">🔄 ${instText}</span>` : ''}
               </div>
               <div class="record-meta">${item.date}</div>
             </div>
@@ -312,77 +295,120 @@
   </script>
 </head>
 <body>
-  <div class="app-card">
-    <!-- Header -->
-    <div class="header">
-      <h1>Carey Book 記帳本</h1>
-      <div id="user-status" class="user-badge">載入狀態中...</div>
-      <div>
-        <button id="login-btn" class="btn-auth">🔑 使用 Google 帳號同步</button>
-        <button id="logout-btn" class="btn-logout">登出帳號</button>
-      </div>
-    </div>
-
-    <!-- Summary -->
-    <div class="summary-grid">
-      <div class="summary-item">
-        <div class="label">淨結餘</div>
-        <div id="total-bal" class="val">$0</div>
-      </div>
-      <div class="summary-item">
-        <div class="label">總收入</div>
-        <div id="total-inc" class="val income">$0</div>
-      </div>
-      <div class="summary-item">
-        <div class="label">總支出</div>
-        <div id="total-exp" class="val expense">$0</div>
-      </div>
-    </div>
-
-    <!-- Input Form -->
-    <form id="record-form" class="form-container">
-      <div class="type-toggle">
-        <button type="button" id="btn-type-exp" class="type-btn active-exp">💸 支出</button>
-        <button type="button" id="btn-type-inc" class="type-btn">💰 收入</button>
-      </div>
-
-      <div class="input-group">
-        <label>消費 / 收入項目</label>
-        <input type="text" id="title" required placeholder="例如：早餐、發薪水">
-      </div>
-
-      <div class="grid-2">
-        <div class="input-group">
-          <label>金額</label>
-          <input type="number" id="amount" required placeholder="100">
-        </div>
-        <div class="input-group">
-          <label>分類</label>
-          <select id="category"></select>
+  <div class="dashboard">
+    <!-- Left Column: Form & Add -->
+    <div class="card">
+      <div class="header">
+        <h1>Carey Book 記帳本</h1>
+        <div id="user-status" class="user-badge">載入狀態中...</div>
+        <div>
+          <button id="login-btn" class="btn-auth">🔑 使用 Google 帳號同步</button>
+          <button id="logout-btn" class="btn-logout">登出帳號</button>
         </div>
       </div>
 
-      <div class="input-group">
-        <label>日期</label>
-        <input type="date" id="date" required>
+      <form id="record-form" class="form-box">
+        <div class="type-toggle">
+          <button type="button" id="btn-type-exp" class="type-btn active-exp">💸 支出</button>
+          <button type="button" id="btn-type-inc" class="type-btn">💰 收入</button>
+        </div>
+
+        <div class="input-group">
+          <label>消費 / 收入項目</label>
+          <input type="text" id="title" required placeholder="例如：午餐、發薪水">
+        </div>
+
+        <div class="grid-2">
+          <div class="input-group">
+            <label>金額</label>
+            <input type="number" id="amount" required placeholder="100">
+          </div>
+          <div class="input-group">
+            <label>記帳類別</label>
+            <select id="category">
+              <option value="飲食">飲食</option>
+              <option value="交通">交通</option>
+              <option value="娛樂">娛樂</option>
+              <option value="購物">購物</option>
+              <option value="個人">個人</option>
+              <option value="醫療">醫療</option>
+              <option value="家居">家居</option>
+              <option value="家庭">家庭</option>
+              <option value="生活">生活</option>
+              <option value="學習">學習</option>
+              <option value="其他">其他</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="input-group" id="card-group">
+            <label>信用卡 / 付款方式</label>
+            <select id="card">
+              <option value="現金/轉帳">💵 現金 / 轉帳</option>
+              <option value="國泰世華瑞">💳 國泰世華瑞</option>
+              <option value="元大銀行瑞">💳 元大銀行瑞</option>
+              <option value="中國信託瑞">💳 中國信託瑞</option>
+              <option value="台北富邦瑞">💳 台北富邦瑞</option>
+              <option value="玉山銀行瑞">💳 玉山銀行瑞</option>
+              <option value="台新銀行瑞">💳 台新銀行瑞</option>
+              <option value="星展銀行瑞">💳 星展銀行瑞</option>
+              <option value="中國信託杰">💳 中國信託杰</option>
+              <option value="台北富邦杰">💳 台北富邦杰</option>
+            </select>
+          </div>
+          <div class="input-group" id="installment-group">
+            <label>刷卡分期期數</label>
+            <select id="installment">
+              <option value="不分期 (1期)">不分期 (1期)</option>
+              <option value="3期">3 期</option>
+              <option value="4期">4 期</option>
+              <option value="6期">6 期</option>
+              <option value="12期">12 期</option>
+              <option value="24期">24 期</option>
+              <option value="36期">36 期</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label>日期</label>
+          <input type="date" id="date" required>
+        </div>
+
+        <button type="submit" class="btn-submit">➕ 新增一筆紀錄</button>
+      </form>
+    </div>
+
+    <!-- Right Column: Monthly Overview & List -->
+    <div class="card">
+      <div class="month-header">
+        <div class="month-title">📅 本月紀錄總覽</div>
+        <input type="month" id="month-picker" class="month-picker-input">
       </div>
 
-      <button type="submit" class="btn-submit">➕ 新增一筆紀錄</button>
-    </form>
-
-    <!-- Records -->
-    <div class="records-container">
-      <div class="records-header">
-        <div class="records-title">消費與收入明細</div>
-        <select id="filter-select" class="filter-select">
-          <option value="all">全部顯示</option>
-          <option value="expense">只看支出</option>
-          <option value="income">只看收入</option>
-        </select>
+      <!-- Summary Bar for Selected Month -->
+      <div class="summary-grid">
+        <div class="summary-item">
+          <div class="label">本月淨結餘</div>
+          <div id="total-bal" class="val">$0</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">本月總收入</div>
+          <div id="total-inc" class="val income">$0</div>
+        </div>
+        <div class="summary-item">
+          <div class="label">本月總支出</div>
+          <div id="total-exp" class="val expense">$0</div>
+        </div>
       </div>
-      <ul id="records-list" class="record-list">
-        <li class="empty-state">載入中...</li>
-      </ul>
+
+      <!-- Record List for Selected Month -->
+      <div class="records-box">
+        <ul id="records-list" class="record-list">
+          <li class="empty-state">載入中...</li>
+        </ul>
+      </div>
     </div>
   </div>
 </body>
