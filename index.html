@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Carey Book 雲端記帳本 - 升級版</title>
+  <title>Carey Book 雲端記帳本 - 最終修復版</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background-color: #f1f5f9; color: #334155; padding: 16px; min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
@@ -84,6 +84,37 @@
         el.innerHTML = '🚨 系統提示：' + msg;
       }
     };
+
+    // XSS 防禦過濾函數
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 安全解析日期 (防止 iOS/Safari 時間解析崩潰)
+    function safeDate(d) {
+      if (!d) return new Date(0);
+      if (typeof d.toDate === 'function') return d.toDate();
+      if (d.seconds) return new Date(d.seconds * 1000);
+      const parsed = new Date(d);
+      return isNaN(parsed.getTime()) ? new Date(0) : parsed;
+    }
+
+    // 安全的跨月日期計算 (防止月底溢出)
+    function addMonthsSafely(dateObj, monthsToAdd) {
+      const d = new Date(dateObj);
+      const day = d.getDate();
+      d.setMonth(d.getMonth() + monthsToAdd);
+      if (d.getDate() !== day) {
+        d.setDate(0);
+      }
+      return d;
+    }
   </script>
 
   <!-- Firebase SDK -->
@@ -115,7 +146,7 @@
     let currentType = 'expense';
     let allRecords = [];
     let unsubscribe = null;
-    let editingTargetId = null; // 紀錄正在編輯的 ID
+    let editingTargetId = null;
 
     function loadLocal() {
       try { return JSON.parse(localStorage.getItem(DB_KEY) || '[]'); } catch(e) { return []; }
@@ -244,7 +275,7 @@
       onAuthStateChanged(auth, async (user) => {
         currentUser = user;
         if (user) {
-          userStatus.innerHTML = `☁️ 已登入：<b>${user.email}</b>`;
+          userStatus.innerHTML = `☁️ 已登入：<b>${escapeHTML(user.email)}</b>`;
           loginBtn.style.display = 'none';
           logoutBtn.style.display = 'inline-block';
           
@@ -258,7 +289,6 @@
         }
       });
 
-      // 取消編輯模式
       btnCancelEdit.addEventListener('click', resetEditForm);
 
       function resetEditForm() {
@@ -269,7 +299,6 @@
         document.getElementById('date').valueAsDate = new Date();
       }
 
-      // 表單提交：處理「新增」與「編輯」+「真實分期」
       recordForm.addEventListener('submit', async (e) => {
         e.preventDefault();
 
@@ -281,7 +310,6 @@
         const installmentStr = document.getElementById('installment').value;
         const dateStr = document.getElementById('date').value;
 
-        // 6. 金額防呆驗證
         if (!title) {
           alert("請輸入項目名稱！");
           return;
@@ -295,7 +323,6 @@
           return;
         }
 
-        // --- 情況 A：編輯既有紀錄 ---
         if (editingTargetId) {
           const item = allRecords.find(r => r.localId === editingTargetId || r.firestoreId === editingTargetId);
           if (item) {
@@ -332,19 +359,16 @@
           return;
         }
 
-        // --- 情況 B：新增紀錄 (支援「真正信用卡分期」) ---
         const periods = (currentType === 'expense') ? parseInstallmentCount(installmentStr) : 1;
         const recordsToCreate = [];
 
         if (currentType === 'expense' && periods > 1) {
-          // 真正的分期計算：總金額平攤，餘數擺在第一期
           const baseDate = new Date(dateStr + 'T00:00:00');
           const perMonthAmount = Math.floor(amount / periods);
           const remainder = amount % periods;
 
           for (let i = 0; i < periods; i++) {
-            const itemDate = new Date(baseDate);
-            itemDate.setMonth(baseDate.getMonth() + i);
+            const itemDate = addMonthsSafely(baseDate, i);
             
             const yyyy = itemDate.getFullYear();
             const mm = String(itemDate.getMonth() + 1).padStart(2, '0');
@@ -368,7 +392,6 @@
             });
           }
         } else {
-          // 單筆紀錄
           recordsToCreate.push({
             localId: 'local_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
             firestoreId: null,
@@ -383,7 +406,6 @@
           });
         }
 
-        // 寫入 LocalStorage
         allRecords.unshift(...recordsToCreate);
         saveLocal(allRecords);
 
@@ -394,7 +416,6 @@
         document.getElementById('title').value = '';
         document.getElementById('amount').value = '';
 
-        // 背景同步上傳至 Cloud
         if (currentUser) {
           for (let newRec of recordsToCreate) {
             try {
@@ -420,26 +441,25 @@
       });
 
       monthPicker.addEventListener('change', renderRecords);
-      searchInput.addEventListener('input', renderRecords); // 2. 搜尋實時監聽
+      searchInput.addEventListener('input', renderRecords);
 
-      // 匯出 Excel (CSV)
       document.getElementById('btn-export').addEventListener('click', () => {
         const selectedMonth = monthPicker.value;
         const queryText = searchInput.value.trim().toLowerCase();
 
-        const monthlyRecords = allRecords.filter(r => {
-          const matchMonth = r.date && r.date.startsWith(selectedMonth);
-          if (!queryText) return matchMonth;
-          return matchMonth && matchesQuery(r, queryText);
+        const filteredExportRecords = allRecords.filter(r => {
+          const matchMonth = queryText ? true : (r.date && r.date.startsWith(selectedMonth));
+          const matchQuery = queryText ? matchesQuery(r, queryText) : true;
+          return matchMonth && matchQuery;
         });
 
-        if (monthlyRecords.length === 0) {
+        if (filteredExportRecords.length === 0) {
           alert(`沒有可匯出的資料！`);
           return;
         }
 
         let csvContent = "\uFEFF日期,類型,項目名稱,金額,類別,付款方式,分期期數\n";
-        monthlyRecords.forEach(r => {
+        filteredExportRecords.forEach(r => {
           const typeText = r.type === 'income' ? '收入' : '支出';
           const title = `"${(r.title || '').replace(/"/g, '""')}"`;
           const cat = `"${(r.category || '').replace(/"/g, '""')}"`;
@@ -452,14 +472,13 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `CareyBook_${selectedMonth}_記帳明細.csv`;
+        a.download = queryText ? `CareyBook_搜尋結果_記帳明細.csv` : `CareyBook_${selectedMonth}_記帳明細.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       });
 
-      // 關鍵字搜尋比對邏輯
       function matchesQuery(r, q) {
         return (r.title && r.title.toLowerCase().includes(q)) ||
                (r.category && r.category.toLowerCase().includes(q)) ||
@@ -492,45 +511,36 @@
         if (changed) saveLocal(allRecords);
       }
 
+      // 重構：完美相容手機與 PC 跨裝置即時雙向同步
       function syncCloudRecords(uid) {
         if (unsubscribe) unsubscribe();
         const q = query(collection(db, "records"), where("uid", "==", uid));
+        
         unsubscribe = onSnapshot(q, (snapshot) => {
-          const cloudItems = [];
+          const cloudMap = new Map();
+          
           snapshot.forEach((docSnap) => {
-            cloudItems.push({
-              firestoreId: docSnap.id,
-              ...docSnap.data()
+            const data = docSnap.data();
+            const firestoreId = docSnap.id;
+            const localId = data.localId || ('local_' + firestoreId);
+
+            cloudMap.set(localId, {
+              localId: localId,
+              firestoreId: firestoreId,
+              type: data.type || 'expense',
+              title: data.title || '',
+              amount: Number(data.amount || 0),
+              category: data.category || '其他',
+              card: data.card || '現金/轉帳',
+              installment: data.installment || '不分期 (1期)',
+              date: data.date || '',
+              createdAt: safeDate(data.createdAt).toISOString()
             });
           });
 
-          const merged = [];
-          const unsyncedLocals = allRecords.filter(r => !r.firestoreId);
-          merged.push(...unsyncedLocals);
+          const localOnly = allRecords.filter(r => r.localId && !cloudMap.has(r.localId) && !r.firestoreId);
 
-          cloudItems.forEach(cItem => {
-            const existingLocal = allRecords.find(r => r.firestoreId === cItem.firestoreId || (r.localId && r.localId === cItem.localId));
-            merged.push({
-              localId: existingLocal ? existingLocal.localId : ('local_' + cItem.firestoreId),
-              firestoreId: cItem.firestoreId,
-              type: cItem.type || 'expense',
-              title: cItem.title || '',
-              amount: Number(cItem.amount || 0),
-              category: cItem.category || '其他',
-              card: cItem.card || '現金/轉帳',
-              installment: cItem.installment || '不分期 (1期)',
-              date: cItem.date || '',
-              createdAt: cItem.createdAt || new Date().toISOString()
-            });
-          });
-
-          const finalMap = new Map();
-          merged.forEach(item => {
-            const key = item.firestoreId ? item.firestoreId : item.localId;
-            if (key) finalMap.set(key, item);
-          });
-
-          allRecords = Array.from(finalMap.values());
+          allRecords = [...cloudMap.values(), ...localOnly];
           saveLocal(allRecords);
           renderRecords();
         }, (err) => {
@@ -543,24 +553,21 @@
         const queryText = searchInput.value.trim().toLowerCase();
         recordsList.innerHTML = '';
 
-        // 5. 精準排序修正：日期（新到舊），若日期相同則比對建檔時間
         allRecords.sort((a, b) => {
           const dateDiff = new Date(b.date) - new Date(a.date);
           if (dateDiff !== 0) return dateDiff;
-          return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+          return safeDate(b.createdAt) - safeDate(a.createdAt);
         });
 
         let totalInc = 0;
         let totalExp = 0;
 
-        // 依據月份與搜尋詞過濾
         const filteredRecords = allRecords.filter(r => {
           const matchMonth = queryText ? true : (r.date && r.date.startsWith(selectedMonth));
           const matchQuery = queryText ? matchesQuery(r, queryText) : true;
           return matchMonth && matchQuery;
         });
 
-        // 統計當月金額
         const monthlyRecordsForSummary = allRecords.filter(r => r.date && r.date.startsWith(selectedMonth));
         monthlyRecordsForSummary.forEach(r => {
           const type = r.type || 'expense';
@@ -591,22 +598,23 @@
             payIcon = '💵';
           }
 
-          const targetId = item.firestoreId || item.localId;
+          const targetId = item.localId || item.firestoreId;
 
           const li = document.createElement('li');
           li.className = "record-card";
+          
           li.innerHTML = `
             <div class="record-info">
               <div class="record-title">
-                ${item.title}
-                <span class="tag">${item.category}</span>
-                <span class="card-tag">${payIcon} ${cardText}</span>
-                ${showInst ? `<span class="installment-tag">🔄 ${instText}</span>` : ''}
+                ${escapeHTML(item.title)}
+                <span class="tag">${escapeHTML(item.category)}</span>
+                <span class="card-tag">${payIcon} ${escapeHTML(cardText)}</span>
+                ${showInst ? `<span class="installment-tag">🔄 ${escapeHTML(instText)}</span>` : ''}
               </div>
-              <div class="record-meta">${item.date}</div>
+              <div class="record-meta">${escapeHTML(item.date)}</div>
             </div>
             <div style="display:flex; align-items:center;">
-              <span class="record-amount ${isInc ? 'inc' : 'exp'}">${isInc ? '+' : '-'}$${item.amount}</span>
+              <span class="record-amount ${isInc ? 'inc' : 'exp'}">${isInc ? '+' : '-'}$${item.amount.toLocaleString()}</span>
               <div class="action-btns">
                 <button onclick="editRecord('${targetId}')" class="btn-edit" title="編輯">✏️</button>
                 <button onclick="deleteRecord('${targetId}')" class="btn-del" title="刪除">✕</button>
@@ -617,9 +625,8 @@
         });
       }
 
-      // 1. 編輯記帳觸發
       window.editRecord = (targetId) => {
-        const item = allRecords.find(r => r.firestoreId === targetId || r.localId === targetId);
+        const item = allRecords.find(r => r.localId === targetId || r.firestoreId === targetId);
         if (!item) return;
 
         editingTargetId = targetId;
@@ -637,7 +644,6 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       };
 
-      // 刪除記帳觸發
       window.deleteRecord = async (targetId) => {
         if (!confirm("確定要刪除這筆紀錄嗎？")) return;
 
